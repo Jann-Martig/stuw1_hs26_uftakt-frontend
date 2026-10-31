@@ -23,23 +23,12 @@ onMounted(() => {
 
 <template>
 
-    <h2>Events:</h2>
+    <h2 class="text-3xl text-white p-4">Events:</h2>
 
-    <div class="grid">
+    <div class="p-4 flex justify-start flex-wrap gap-4">
         <EventCard
         :eventArray="events"> 
         </EventCard>
     </div>
     
 </template>
-
-<style scoped>
-
-.grid {
-    display: flex;
-    justify-content: flex-start;
-    flex-wrap: wrap;
-    gap: 16px;
-}
-
-</style>
