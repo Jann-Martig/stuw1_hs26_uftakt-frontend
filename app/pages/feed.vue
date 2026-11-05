@@ -25,6 +25,11 @@ const { data: favorites } = await useAsyncData(
   },
   { watch: [userId] },
 )
+
+function removeFromFeed(eventId) {
+  favorites.value = favorites.value.filter(e => e.id !== eventId)
+}
+
 </script>
 
 <template>
@@ -42,7 +47,7 @@ const { data: favorites } = await useAsyncData(
     </p>
 
     <div v-else class="p-4 flex justify-start flex-wrap gap-4">
-      <EventCard :eventArray="favorites" />
+      <EventCard :eventArray="favorites" @unfavorited="removeFromFeed" />
     </div>
   </div>
 </template>

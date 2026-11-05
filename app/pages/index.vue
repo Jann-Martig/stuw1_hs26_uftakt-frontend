@@ -28,9 +28,7 @@ onMounted(() => {
   <h2 class="text-3xl text-white p-4">Events</h2>
 
   <div class="p-4 flex justify-start flex-wrap gap-4">
-      <EventCard
-      :eventArray="events"> 
-      </EventCard>
+      <EventCard :eventArray="events" @unfavorited="removeFromFeed" />
   </div>
     
 </template>

@@ -6,24 +6,26 @@ const props = defineProps({
     eventArray: { type: Array, default: () => [] },
 })
 
-const favoritedIds = ref(new Set())   // event ids the user favorited
-const pendingIds = ref(new Set())     // guards double-clicks
+// let feed.vue drop the card after a successful unfavorite
+const emit = defineEmits(['unfavorited'])
+
+const favoritedIds = ref(new Set())
+const pendingIds = ref(new Set())
 
 const ids = computed(() => props.eventArray.map(e => e.id))
-
 const userId = computed(() => user.value?.sub ?? user.value?.id ?? null)
 
 async function loadFavorites() {
-  if (!userId.value || ids.value.length === 0) {
-    favoritedIds.value = new Set()
-    return
-  }
+    if (!userId.value || ids.value.length === 0) {
+        favoritedIds.value = new Set()
+        return
+    }
 
-  const { data, error } = await supabase
-    .from('user_favorited_events')
-    .select('event_id')
-    .eq('user_id', userId.value)
-    .in('event_id', ids.value)
+    const { data, error } = await supabase
+        .from('user_favorited_events')
+        .select('event_id')
+        .eq('user_id', userId.value)
+        .in('event_id', ids.value)
 
     if (error) {
         console.error('Could not load favorites:', error.message)
@@ -32,41 +34,61 @@ async function loadFavorites() {
     favoritedIds.value = new Set(data.map(row => row.event_id))
 }
 
-// refetch when the user logs in/out or the event list changes
-watch([() => user.value?.id, ids], loadFavorites, { immediate: true })
+// watch the computed id, not user.value.id
+watch([userId, ids], loadFavorites, { immediate: true })
 
 const isFavorited = id => favoritedIds.value.has(id)
 
 async function favoriteEvent(eventId) {
-    if (!user.value || pendingIds.value.has(eventId)) return
+    if (!userId.value || pendingIds.value.has(eventId)) return
 
     const wasFavorited = isFavorited(eventId)
     pendingIds.value.add(eventId)
 
-    // optimistic update: flip the heart immediately
     const next = new Set(favoritedIds.value)
     wasFavorited ? next.delete(eventId) : next.add(eventId)
     favoritedIds.value = next
 
-    const { error } = wasFavorited
-        ? await supabase
+    let error
+    let deleted = null
+
+    if (wasFavorited) {
+        const res = await supabase
             .from('user_favorited_events')
             .delete()
-            .eq('user_id', user.value.id)
+            .eq('user_id', userId.value)
             .eq('event_id', eventId)
-        : await supabase
+            .select()          // returns the deleted rows
+
+        error = res.error
+        deleted = res.data
+    } else {
+        const res = await supabase
             .from('user_favorited_events')
-            .insert({ user_id: user.value.id, event_id: eventId })
+            .insert({ user_id: userId.value, event_id: eventId })
+        error = res.error
+    }
 
     pendingIds.value.delete(eventId)
 
+    // a delete that matched nothing is not an error, but it is a failure
+    if (!error && wasFavorited && deleted?.length === 0) {
+        console.warn(
+            'Delete matched 0 rows — check the DELETE/SELECT RLS policies ' +
+            'and that user_id matches auth.uid().'
+        )
+        error = { message: 'Nothing was deleted' }
+    }
+
     if (error) {
-        // revert on failure
         const revert = new Set(favoritedIds.value)
         wasFavorited ? revert.add(eventId) : revert.delete(eventId)
         favoritedIds.value = revert
         console.error('Favorite failed:', error.message)
+        return
     }
+
+    if (wasFavorited) emit('unfavorited', eventId)
 }
 </script>
 
