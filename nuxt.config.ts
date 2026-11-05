@@ -16,8 +16,12 @@ export default defineNuxtConfig({
     ]
   },
   modules: [
-    '@nuxt/image'
-  ]
+    '@nuxt/image',
+    '@nuxtjs/supabase'
+  ],
+  supabase: {
+    redirect: false,
+  },
 })
 
   
