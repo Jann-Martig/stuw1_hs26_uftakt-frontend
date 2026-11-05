@@ -6,6 +6,7 @@ const user = useSupabaseUser()
     <nav class="flex justify-between p-4 bg-neutral-800 text-white">
         <div class="flex space-x-4">
             <NuxtLink to="/">Home</NuxtLink>
+            <NuxtLink to="/feed">My Feed</NuxtLink>
         </div>
         <div class="flex space-x-4">
             <NuxtLink v-if="user" to="/account">My Account</NuxtLink>
