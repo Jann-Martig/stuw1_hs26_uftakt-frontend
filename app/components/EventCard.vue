@@ -24,7 +24,7 @@ defineProps({
             />
             <img v-else src="/placeholder.png" alt="No image" class="w-full h-42 max-w-2xl rounded-lg mb-4 max-h-42 object-cover" />
             <h4 class="font-semibold text-nowrap">{{ event.title }} <span v-if="event.status">({{ event.status }})</span></h4>
-            <h5>{{ event.date }}</h5>
+            <h5>{{ event.event_date }}</h5>
         </NuxtLink>
     </div>
 

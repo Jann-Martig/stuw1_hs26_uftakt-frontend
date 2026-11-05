@@ -1,23 +1,7 @@
+
 <script setup>
 const route = useRoute()
-const supabase = useSupabase()
-const eventId = route.params.eventId
-
-const { data: event, error, pending } = await useAsyncData(
-  `event-${eventId}`,
-  async () => {
-    const { data, error } = await supabase
-      .from('eventsnew')
-      .select('*')
-      .eq('id', eventId)
-      .single()             // returns the row object instead of an array
-
-    if (error) {
-      throw createError({ statusCode: 404, statusMessage: 'Event not found' })
-    }
-    return data
-  }
-)
+const { data: event, error, pending } = await useEvent(route.params.eventId)
 </script>
 
 <template>
@@ -37,10 +21,11 @@ const { data: event, error, pending } = await useAsyncData(
     <img v-else src="/placeholder.png" alt="No image" class="w-full max-w-2xl rounded-lg mb-4" />
 
     <h1 class="text-4xl">{{ event.title }} <span v-if="event.status">({{ event.status }})</span></h1>
-    <h2 class="text-2xl mb-4">{{ event.date }} {{ event.time }}</h2>
+    <h2 class="text-2xl mb-4">{{ event.event_date }} {{ event.start_time }}</h2>
     <h3 class="text-xl">{{ event.venue }}</h3>
-    <NuxtLink :to="event.event_link" external class="text-xl underline">Link zu der Event-Page</NuxtLink>
-    <h3 class="text-xl mt-3">Genres: {{ event.genre }}</h3>
+    <h3 class="text-xl mt-3">City: {{ event.city }}</h3>
+    <NuxtLink :to="event.detail_url" external class="text-xl underline">Link zu der Event-Page</NuxtLink>
+    <NuxtLink v-if="event.ticket_url" :to="event.ticket_url" external class="text-xl underline block">Tickets</NuxtLink>
   </div>
 </template>
 
