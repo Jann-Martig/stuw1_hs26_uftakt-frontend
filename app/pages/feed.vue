@@ -4,7 +4,7 @@ const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 
 // v1 returns { id }, v2 returns JWT claims with { sub }
-const userId = computed(() => user.value?.id ?? user.value?.sub ?? null)
+const userId = computed(() => user.value?.sub ?? user.value?.id ?? null)
 
 const { data: favorites } = await useAsyncData(
   'feed-favorites',

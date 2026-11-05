@@ -11,17 +11,19 @@ const pendingIds = ref(new Set())     // guards double-clicks
 
 const ids = computed(() => props.eventArray.map(e => e.id))
 
-async function loadFavorites() {
-    if (!user.value || ids.value.length === 0) {
-        favoritedIds.value = new Set()
-        return
-    }
+const userId = computed(() => user.value?.sub ?? user.value?.id ?? null)
 
-    const { data, error } = await supabase
-        .from('user_favorited_events')
-        .select('event_id')
-        .eq('user_id', user.value.id)
-        .in('event_id', ids.value)
+async function loadFavorites() {
+  if (!userId.value || ids.value.length === 0) {
+    favoritedIds.value = new Set()
+    return
+  }
+
+  const { data, error } = await supabase
+    .from('user_favorited_events')
+    .select('event_id')
+    .eq('user_id', userId.value)
+    .in('event_id', ids.value)
 
     if (error) {
         console.error('Could not load favorites:', error.message)
