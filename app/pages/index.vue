@@ -4,7 +4,7 @@ const events = ref([])
 const error = ref(null)
 
 async function getEvents() {
-  const { data, error: fetchError } = await supabase.from('eventsnew').select()
+  const { data, error: fetchError } = await supabase.from('eventstwo').select()
 
   if (fetchError) {
     error.value = fetchError
@@ -14,21 +14,17 @@ async function getEvents() {
   events.value = data
 }
 
+function removeFromFeed(eventId) {
+  events.value = events.value.filter(e => e.id !== eventId)
+}
+
 onMounted(() => {
   getEvents()
 })
-
-
 </script>
 
 <template>
+  <NavigationBar />
 
-  <NavigationBar></NavigationBar>
-
-  <h2 class="text-3xl text-white p-4">Events</h2>
-
-  <div class="p-4 flex justify-start flex-wrap gap-4">
-      <EventCard :eventArray="events" @unfavorited="removeFromFeed" />
-  </div>
-    
+  <EventCanvas :events="events" @unfavorited="removeFromFeed" />
 </template>
