@@ -1,52 +1,59 @@
 <template>
   <div class="poster">
     <div class="poster-img">
-      <NuxtImg
+      <img
         v-if="event.image_url"
         :src="event.image_url"
+        :width="event.image_width ?? undefined"
+        :height="event.image_height ?? undefined"
         :alt="event.title"
-        fit="cover"
         loading="lazy"
-        class="poster-media"
-      />
+        decoding="async"
+        class="poster-img-el"
+      >
       <img
         v-else
         src="/placeholder.png"
         alt="No image"
         class="poster-media"
-      />
+      >
     </div>
 
     <div class="poster-meta">
-      <!--<h4 class="poster-title">
-        {{ event.title }}
-        <span v-if="event.status">({{ event.status }})</span>
-      </h4>-->
       <div class="poster-row">
-        <!--<h5>{{ event.date }}</h5>-->
-        <NuxtImg
+        <img
           v-if="user"
           :src="favorited ? '/heart-fill.svg' : '/heart.svg'"
           :alt="favorited ? 'Remove from favorites' : 'Favorite event'"
           class="poster-heart"
           :class="{ 'is-pending': pending }"
           @click.prevent.stop="emit('toggle')"
-        />
+        >
       </div>
     </div>
   </div>
 </template>
 
-<script setup>
+<script setup lang="ts">
+import { eventSrcset, type EventWithImages } from '~/utils/eventSrcset'
+
+const props = withDefaults(
+  defineProps<{
+    event: EventWithImages
+    favorited?: boolean
+    pending?: boolean
+  }>(),
+  { favorited: false, pending: false },
+)
+
+const emit = defineEmits<{ toggle: [] }>()
+
 const user = useSupabaseUser()
 
-defineProps({
-  event: { type: Object, required: true },
-  favorited: { type: Boolean, default: false },
-  pending: { type: Boolean, default: false },
-})
+// must match the grid in the parent: 3 columns ≥1024px, 2 ≥640px, else 1
+const posterSizes = '(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw'
 
-const emit = defineEmits(['toggle'])
+const srcset = computed(() => eventSrcset(props.event))
 </script>
 
 <style scoped>
@@ -75,6 +82,14 @@ const emit = defineEmits(['toggle'])
   flex: 1 1 auto;
   min-height: 0;
   overflow: hidden;
+  background: #f3f4f6;
+}
+
+.poster-img-el {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: cover;
   background: #f3f4f6;
 }
 
