@@ -2,7 +2,7 @@
   <div
     ref="rootEl"
     class="canvas-root"
-    :class="{ 'is-pressed': pressed, 'is-dragging': dragging }"
+    :class="{ 'is-pressed': pressed, 'is-dragging': dragging, 'is-focusing': focusing }"
     @pointerdown="onPointerDown"
     @pointermove="onPointerMove"
     @pointerup="onPointerUp"
@@ -27,6 +27,7 @@
         :key="`${buildId}|${t.key}`"
         class="slot"
         :style="slotStyle(t)"
+        @click="focusTile(t)"
       >
         <div
           class="appear"
@@ -42,7 +43,31 @@
           />
         </div>
       </div>
+
+      <!-- focus: the tile becomes the hero and turns to its info side -->
+      <div
+        v-if="hero"
+        class="hero"
+        :class="{ 'is-grown': heroGrown, 'is-leaving': heroLeaving }"
+        :style="heroStyle"
+        @click="onHeroClick"
+      >
+        <div class="hero-flip" :class="{ 'is-flipped': flipped }">
+          <div class="hero-face hero-front">
+            <EventPoster :event="hero.event" :show-image="hero.showImage" sizes="1408px" />
+          </div>
+          <div class="hero-face hero-back">
+            <EventInfo
+              :event="hero.event"
+              :favorited="favoritedIds.has(hero.event.id)"
+              @favorite="onHeroFavorite"
+            />
+          </div>
+        </div>
+      </div>
     </div>
+
+    <AppToast :toast="toast" />
   </div>
 </template>
 
@@ -75,7 +100,7 @@ const ARROW_SPEED = 1.2 // px/ms
 const KEY_ZOOM = 1.4
 const KEY_ZOOM_MS = 280
 
-/* ---------- favorites (used by the hero in a later step) ---------- */
+/* ---------- favorites (heart on the back of the hero) ---------- */
 const favoritedIds = ref(new Set())
 const pendingIds = ref(new Set())
 
@@ -104,7 +129,7 @@ async function loadFavorites() {
 watch([userId, ids], loadFavorites, { immediate: true })
 
 async function toggleFavorite(eventId) {
-  if (!userId.value || pendingIds.value.has(eventId)) return
+  if (!userId.value || pendingIds.value.has(eventId)) return null
 
   const wasFavorited = favoritedIds.value.has(eventId)
   pendingIds.value.add(eventId)
@@ -144,10 +169,11 @@ async function toggleFavorite(eventId) {
     wasFavorited ? revert.add(eventId) : revert.delete(eventId)
     favoritedIds.value = revert
     console.error('Favorite failed:', error.message)
-    return
+    return false
   }
 
   if (wasFavorited) emit('unfavorited', eventId)
+  return true
 }
 
 /* ---------- helpers ---------- */
@@ -240,8 +266,10 @@ function buildLayout(events) {
   return { cols, columns }
 }
 
+const mod = (n, m) => ((n % m) + m) % m
+
 // all tiles that intersect a world rectangle (with horizontal and vertical repeats)
-function tilesIn(layout, rect) {
+function collectTiles(layout, rect) {
   const out = []
   if (!layout.cols) return out
 
@@ -249,8 +277,7 @@ function tilesIn(layout, rect) {
   const g1 = Math.floor(rect.right / PITCH)
 
   for (let g = g0; g <= g1; g++) {
-    const k = ((g % layout.cols) + layout.cols) % layout.cols
-    const col = layout.columns[k]
+    const col = layout.columns[mod(g, layout.cols)]
     if (!col.items.length) continue
 
     const x = g * PITCH
@@ -263,9 +290,67 @@ function tilesIn(layout, rect) {
       for (const item of col.items) {
         const y = base + item.y
         if (y + item.h <= rect.top || y >= rect.bottom) continue
-        out.push({ ...item, key: `${g}·${r}·${item.event.id}`, x, y })
+        out.push({ ...item, g, key: `${g}·${r}·${item.event.id}`, x, y, baseY: y })
       }
     }
+  }
+  return out
+}
+
+// focus: the columns under the hero make room.
+// Tiles above move up to 22 above the hero, tiles below move down to 22 below it.
+// (In the hero's own column this is exactly: everything below moves by hero height − tile height.)
+function columnShifts(layout, f) {
+  const shifts = new Map()
+  const top = f.heroY
+  const bottom = f.heroY + f.heroH
+  const cy = (top + bottom) / 2
+
+  for (const g of f.cols) {
+    const col = layout.columns[mod(g, layout.cols)]
+    if (!col?.items.length) continue
+
+    const period = col.height
+    const r0 = Math.floor((top - GAP - col.offset) / period) - 1
+    const r1 = Math.floor((bottom + GAP - col.offset) / period) + 1
+    let maxBottomAbove = -Infinity
+    let minTopBelow = Infinity
+
+    for (let r = r0; r <= r1; r++) {
+      for (const item of col.items) {
+        if (`${g}·${r}·${item.event.id}` === f.key) continue
+        const y = col.offset + r * period + item.y
+        if (y + item.h / 2 < cy) maxBottomAbove = Math.max(maxBottomAbove, y + item.h)
+        else minTopBelow = Math.min(minTopBelow, y)
+      }
+    }
+
+    shifts.set(g, {
+      cy,
+      up: Math.min(0, top - GAP - maxBottomAbove),
+      down: Math.max(0, bottom + GAP - minTopBelow),
+    })
+  }
+  return shifts
+}
+
+function tilesIn(layout, rect, f = null) {
+  if (!f) return collectTiles(layout, rect)
+
+  const shifts = columnShifts(layout, f)
+  let maxDown = 0
+  let maxUp = 0
+  for (const s of shifts.values()) {
+    maxDown = Math.max(maxDown, s.down)
+    maxUp = Math.min(maxUp, s.up)
+  }
+
+  const out = []
+  for (const t of collectTiles(layout, { ...rect, top: rect.top - maxDown, bottom: rect.bottom - maxUp })) {
+    if (t.key === f.key) continue
+    const s = shifts.get(t.g)
+    if (s) t.y += t.baseY + t.h / 2 < s.cy ? s.up : s.down
+    if (t.y + t.h > rect.top && t.y < rect.bottom) out.push(t)
   }
   return out
 }
@@ -297,7 +382,11 @@ function viewRect(margin = 0) {
   }
 }
 
-const tiles = computed(() => (viewW.value ? tilesIn(layout.value, viewRect(RENDER_MARGIN)) : []))
+const tiles = computed(() => {
+  if (!viewW.value) return []
+  const list = tilesIn(layout.value, viewRect(RENDER_MARGIN), activeFocus.value)
+  return focus.value ? list.filter(t => t.key !== focus.value.key) : list
+})
 
 // rounded to whole device pixels, otherwise the images get blurry
 const layerStyle = computed(() => {
@@ -343,17 +432,18 @@ let hasBuilt = false
 let clearDelaysTimer = 0
 let clearGhostsTimer = 0
 
-function scheduleAppear(base) {
+// delay = base + d × factor, d = distance of the tile centre to the screen centre
+function scheduleAppear(base, factor = 0.35) {
   appearDelays.clear()
   const z = zoom.value
   const cx = viewW.value / 2
   const cy = viewH.value / 2
   let maxDelay = 0
 
-  for (const t of tilesIn(layout.value, viewRect(RENDER_MARGIN))) {
+  for (const t of tilesIn(layout.value, viewRect(RENDER_MARGIN), activeFocus.value)) {
     const sx = (t.x + TILE_W / 2 - camX.value) * z
     const sy = (t.y + t.h / 2 - camY.value) * z
-    const delay = base + Math.hypot(sx - cx, sy - cy) * 0.35
+    const delay = base + Math.hypot(sx - cx, sy - cy) * factor
     appearDelays.set(t.key, Math.round(delay))
     maxDelay = Math.max(maxDelay, delay)
   }
@@ -363,14 +453,29 @@ function scheduleAppear(base) {
 }
 
 // old tiles move to their own layer, which fades out and is removed after 500ms
-function showGhosts(prevEvents) {
-  ghosts.value = tilesIn(buildLayout(prevEvents ?? []), viewRect())
+function showGhosts(list) {
+  ghosts.value = list
   clearTimeout(clearGhostsTimer)
   clearGhostsTimer = setTimeout(() => (ghosts.value = []), 500)
 }
 
+let rebuiltInTick = false
+
+function markRebuilt() {
+  rebuiltInTick = true
+  nextTick(() => (rebuiltInTick = false))
+}
+
 watch(() => props.events, (next, prev) => {
-  if (hasBuilt) showGhosts(prev)
+  markRebuilt()
+
+  if (hasBuilt) {
+    // tiles as they were on screen (with the room made for the hero)
+    const f = activeFocus.value
+    const old = tilesIn(buildLayout(prev ?? []), viewRect(), f).filter(t => t.key !== focus.value?.key)
+    leaveFocus()
+    showGhosts(old)
+  }
   buildId.value++
   if (!next.length) return
 
@@ -378,9 +483,230 @@ watch(() => props.events, (next, prev) => {
   hasBuilt = true
   if (first && viewW.value) placeStart()
 
-  // first call: 0 + d × 0.35ms, filter change: 120 + d × 0.35ms
+  // first call: 0 + d × 0.35ms; filter: 120 + d × 0.35ms
   scheduleAppear(first ? 0 : 120)
 })
+
+// back to the normal canvas at the same place (Esc, logo)
+function exitFocus() {
+  if (!hero.value) return
+  markRebuilt()
+  const old = tiles.value
+  leaveFocus()
+  showGhosts(old)
+  buildId.value++
+  scheduleAppear(120)
+}
+
+// logo: leave the focus and build the canvas again at the same place, even if the
+// events did not change. If the filters were reset in the same tick, the watcher did it.
+function replay() {
+  nextTick(() => {
+    if (rebuiltInTick || !hasBuilt) return
+    if (hero.value) return exitFocus()
+    markRebuilt()
+    showGhosts(tiles.value)
+    buildId.value++
+    scheduleAppear(120)
+  })
+}
+
+defineExpose({ replay })
+
+/* ---------- focus: centre, grow, flip ---------- */
+const HERO_W = 2 * PITCH - GAP // 462, 2 columns
+const HERO_W_WIDE = 3 * PITCH - GAP // 704, 3 columns (landscape)
+const GLIDE_MS = 700
+const FLIP_AFTER_MS = 280 // after the growth starts
+
+const focus = shallowRef(null) // focused tile + hero geometry, null = normal canvas
+const hero = shallowRef(null) // what is drawn as hero (stays while it fades out)
+const heroGrown = ref(false)
+const heroLeaving = ref(false)
+const flipped = ref(false)
+const focusing = ref(false) // camera glides, the other tiles fade out
+let focusTimers = []
+let heroRemoveTimer = 0
+
+// neighbours make room only once the hero has grown
+const activeFocus = computed(() => (focus.value && heroGrown.value ? focus.value : null))
+
+function heroGeometry(t) {
+  const z = minZoom.value
+  // format = image format (without image 1:1)
+  const ratio = t.showImage ? (knownRatio(t.event) ?? t.h / TILE_W) : 1
+
+  let w = HERO_W
+  if (ratio < 1 && HERO_W_WIDE * z <= viewW.value - 40) w = HERO_W_WIDE
+  w = Math.min(w, (viewW.value - 40) / z)
+  let h = w * ratio
+
+  // never higher than screen height − 140, then narrower
+  const maxH = (viewH.value - 140) / z
+  if (h > maxH) {
+    h = maxH
+    w = h / ratio
+  }
+
+  // the columns it covers; centred in them
+  const span = w > HERO_W ? 3 : 2
+  const tileCentre = (t.x + TILE_W / 2 - camX.value) * zoom.value
+  const first = span === 3 ? t.g - 1 : tileCentre <= viewW.value / 2 ? t.g : t.g - 1
+  const cols = Array.from({ length: span }, (_, i) => first + i)
+  const spanW = span * PITCH - GAP
+
+  return {
+    heroW: Math.round(w),
+    heroH: Math.round(h),
+    heroX: Math.round(first * PITCH + (spanW - w) / 2),
+    heroY: t.baseY,
+    cols,
+  }
+}
+
+function clearFocusTimers() {
+  focusTimers.forEach(clearTimeout)
+  focusTimers = []
+}
+
+// removes the focus; the hero fades out on its own
+function leaveFocus() {
+  clearFocusTimers()
+  stopCamera()
+  focusing.value = false
+  focus.value = null
+  if (!hero.value) return
+  heroLeaving.value = true
+  clearTimeout(heroRemoveTimer)
+  heroRemoveTimer = setTimeout(() => {
+    hero.value = null
+    heroLeaving.value = false
+    heroGrown.value = false
+    flipped.value = false
+  }, 500)
+}
+
+function focusTile(t) {
+  if (focus.value?.key === t.key) return
+  stopMomentum()
+  stopZoomAnimation()
+
+  // another tile while focused: the current canvas fades out as a whole
+  if (focus.value) {
+    showGhosts(tiles.value.filter(x => x.key !== t.key))
+    buildId.value++
+  }
+  clearFocusTimers()
+  clearTimeout(heroRemoveTimer)
+
+  const f = { ...t, ...heroGeometry(t) }
+  focus.value = f
+  hero.value = f
+  heroGrown.value = false
+  heroLeaving.value = false
+  flipped.value = false
+  focusing.value = true
+
+  // 1. glide, 700ms ease-in-out-cubic: zoom back to start, hero centre to (W/2, H/2 + 30)
+  const z = minZoom.value
+  animateCamera(
+    f.heroX + f.heroW / 2 - viewW.value / 2 / z,
+    f.heroY + f.heroH / 2 - (viewH.value / 2 + 30) / z,
+    z,
+    GLIDE_MS,
+  )
+
+  // 2. grow, 600ms; the canvas builds up again around the hero: 60 + d × 0.55ms
+  focusTimers.push(setTimeout(() => {
+    focusing.value = false
+    heroGrown.value = true
+    markRebuilt()
+    buildId.value++
+    scheduleAppear(60, 0.55)
+  }, GLIDE_MS))
+
+  // 3. flip 280ms after the growth starts
+  focusTimers.push(setTimeout(() => (flipped.value = true), GLIDE_MS + FLIP_AFTER_MS))
+}
+
+// 4. click on the hero turns between image and info
+function onHeroClick() {
+  if (heroLeaving.value) return
+  clearFocusTimers()
+  if (!heroGrown.value) {
+    // clicked during the glide: finish the sequence right away
+    focusing.value = false
+    heroGrown.value = true
+    buildId.value++
+    scheduleAppear(60, 0.55)
+  }
+  flipped.value = !flipped.value
+}
+
+const heroStyle = computed(() => {
+  const f = hero.value
+  if (!f) return null
+  const big = heroGrown.value
+  const x = big ? f.heroX : f.x
+  const y = big ? f.heroY : f.y
+  return {
+    width: `${big ? f.heroW : TILE_W}px`,
+    height: `${big ? f.heroH : f.h}px`,
+    transform: `translate3d(${x}px, ${y}px, 0)`,
+  }
+})
+
+let camRaf = 0
+
+function stopCamera() {
+  cancelAnimationFrame(camRaf)
+  camRaf = 0
+}
+
+function animateCamera(toX, toY, toZ, ms) {
+  stopCamera()
+  const fromX = camX.value
+  const fromY = camY.value
+  const fromZ = zoom.value
+  const start = performance.now()
+  const easeInOutCubic = t => (t < 0.5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2)
+
+  const step = (now) => {
+    const t = Math.min((now - start) / ms, 1)
+    const e = easeInOutCubic(t)
+    zoom.value = fromZ + (toZ - fromZ) * e
+    camX.value = fromX + (toX - fromX) * e
+    camY.value = fromY + (toY - fromY) * e
+    camRaf = t < 1 ? requestAnimationFrame(step) : 0
+  }
+  camRaf = requestAnimationFrame(step)
+}
+
+/* ---------- favorites on the hero + toast ---------- */
+const toast = shallowRef(null)
+let toastId = 0
+let toastTimer = 0
+
+function showToast(message, action = null) {
+  toast.value = { id: ++toastId, message, action }
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => (toast.value = null), 3200)
+}
+
+async function onHeroFavorite() {
+  const event = hero.value?.event
+  if (!event) return
+  if (!userId.value) {
+    showToast('Sign in to save events', { label: 'Sign in', to: '/login' })
+    return
+  }
+  const wasFavorited = favoritedIds.value.has(event.id)
+  if (wasFavorited) showToast('Removed from My feed')
+  else showToast('Saved to My feed', { label: 'My feed', to: '/feed' })
+
+  const ok = await toggleFavorite(event.id)
+  if (ok === false) showToast('Could not save, try again')
+}
 
 /* ---------- inertia ---------- */
 let vx = 0 // screen px/ms, direction of the finger
@@ -448,6 +774,7 @@ function onPointerDown(e) {
 
   stopMomentum()
   stopZoomAnimation()
+  stopCamera()
   suppressClick = false
   pointers.set(e.pointerId, { x: e.clientX, y: e.clientY })
   pressed.value = true
@@ -542,7 +869,12 @@ let lastGesture = 0
 let gestureStartZoom = 1
 
 function onWheel(e) {
+  // the description on the back of the hero scrolls itself
+  const scroller = e.target.closest?.('[data-scroll]')
+  if (scroller && !e.ctrlKey && !e.metaKey && scroller.scrollHeight > scroller.clientHeight) return
+
   e.preventDefault()
+  stopCamera()
 
   let dx = e.deltaX
   let dy = e.deltaY
@@ -618,7 +950,8 @@ function onKeyDown(e) {
     ArrowDown: [0, -ARROW_SPEED],
   }
 
-  if (e.key === '+' || e.key === '=') animateZoom(zoom.value * KEY_ZOOM)
+  if (e.key === 'Escape') exitFocus()
+  else if (e.key === '+' || e.key === '=') animateZoom(zoom.value * KEY_ZOOM)
   else if (e.key === '-') animateZoom(zoom.value / KEY_ZOOM)
   else if (e.key === '0') animateZoom(minZoom.value)
   else if (arrows[e.key]) startMomentum(...arrows[e.key])
@@ -668,6 +1001,10 @@ onBeforeUnmount(() => {
   stopZoomAnimation()
   clearTimeout(clearDelaysTimer)
   clearTimeout(clearGhostsTimer)
+  clearTimeout(heroRemoveTimer)
+  clearTimeout(toastTimer)
+  clearFocusTimers()
+  stopCamera()
   ro?.disconnect()
   ro = null
 
@@ -733,6 +1070,61 @@ onBeforeUnmount(() => {
     opacity: 0;
     transform: translateY(18px) scale(.96);
   }
+}
+
+/* focus: the other tiles fade out while the camera glides */
+.slot {
+  transition: opacity .45s ease;
+}
+.canvas-root.is-focusing .slot {
+  opacity: 0;
+  transition-delay: 80ms;
+  pointer-events: none;
+}
+
+.hero {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: 2;
+  perspective: 1600px;
+  cursor: pointer;
+}
+.hero.is-grown {
+  transition:
+    transform .6s var(--ease),
+    width .6s var(--ease),
+    height .6s var(--ease);
+}
+.hero.is-leaving {
+  opacity: 0;
+  pointer-events: none;
+  transition: opacity .38s ease;
+}
+.hero-flip {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  transform-style: preserve-3d;
+  transition: transform .85s cubic-bezier(.3, .7, .15, 1);
+}
+.hero-flip.is-flipped {
+  transform: rotateY(180deg);
+}
+.hero-face {
+  position: absolute;
+  inset: 0;
+  -webkit-backface-visibility: hidden;
+  backface-visibility: hidden;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, .04), 0 24px 64px rgba(0, 0, 0, .14);
+}
+.hero-back {
+  transform: rotateY(180deg);
+}
+/* the hero has no hover darkening and no hover title */
+.hero :deep(.tile-shade),
+.hero :deep(.tile-hover-title) {
+  display: none;
 }
 
 .ghost-layer {

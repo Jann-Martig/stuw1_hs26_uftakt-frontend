@@ -14,10 +14,6 @@ async function getEvents() {
   events.value = data
 }
 
-function removeFromFeed(eventId) {
-  events.value = events.value.filter(e => e.id !== eventId)
-}
-
 onMounted(() => {
   getEvents()
 })
@@ -27,13 +23,20 @@ const {
   venues, cities, genres, period, filteredEvents,
   venueOptions, cityOptions, genreOptions, periodOptions, reset,
 } = useEventFilter(events)
+
+// logo: reset the filters, leave the focus and let the canvas appear again
+const canvas = ref(null)
+function goHome() {
+  reset()
+  canvas.value?.replay()
+}
 </script>
 
 <template>
-  <EventCanvas :events="filteredEvents" @unfavorited="removeFromFeed" />
+  <EventCanvas ref="canvas" :events="filteredEvents" />
 
   <!-- the island: wordmark, four selectors, account. Wordmark resets the filters -->
-  <NavigationBar @home="reset">
+  <NavigationBar @home="goHome">
     <EventFilter
       v-model:venues="venues"
       v-model:cities="cities"

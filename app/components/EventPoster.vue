@@ -10,7 +10,7 @@
       ref="imgEl"
       :src="event.image_url"
       :srcset="srcset || undefined"
-      sizes="396px"
+      :sizes="sizes"
       :alt="event.title"
       decoding="async"
       draggable="false"
@@ -52,6 +52,8 @@ const props = defineProps({
   showImage: { type: Boolean, default: true },
   // true while the real image format is unknown (show it whole, object-fit: contain)
   guessed: { type: Boolean, default: false },
+  // srcset sizes: 220px tile at zoom 1.8; the hero needs a bigger image
+  sizes: { type: String, default: '396px' },
 })
 
 // ratio: height / width of the loaded image; failed: image could not be loaded
