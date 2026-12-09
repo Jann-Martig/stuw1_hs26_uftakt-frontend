@@ -21,10 +21,23 @@ function removeFromFeed(eventId) {
 onMounted(() => {
   getEvents()
 })
+
+// filter logic only: takes all events, returns the filtered ones
+const { city, venue, genre, period, filteredEvents, cities, venues, genres } = useEventFilter(events)
 </script>
 
 <template>
   <NavigationBar />
 
-  <EventCanvas :events="events" @unfavorited="removeFromFeed" />
+  <EventFilter
+    v-model:city="city"
+    v-model:venue="venue"
+    v-model:genre="genre"
+    v-model:period="period"
+    :cities="cities"
+    :venues="venues"
+    :genres="genres"
+  />
+
+  <EventCanvas :events="filteredEvents" @unfavorited="removeFromFeed" />
 </template>
