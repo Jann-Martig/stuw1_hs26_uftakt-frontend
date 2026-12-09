@@ -94,33 +94,31 @@ async function favoriteEvent(eventId) {
 
 <template>
     <div class="w-84 h-64 max-h-64 p-3 border-2 border-white rounded-md bg-white"
-         v-for="event in eventArray"
-         :key="event.id">
-        <NuxtLink :to="`/event/${event.id}`">
+        v-for="event in eventArray"
+        :key="event.id">
+        <NuxtImg
+            v-if="event.image_url"
+            :src="event.image_url"
+            :alt="event.title"
+            fit="cover"
+            loading="lazy"
+            class="w-full max-w-2xl h-full rounded-lg mb-4 max-h-42 object-cover"
+        />
+        <img v-else src="/placeholder.png" alt="No image"
+                class="w-full h-42 max-w-2xl rounded-lg mb-4 max-h-42 object-cover" />
+        <h4 class="font-semibold text-nowrap">
+            {{ event.title }} <span v-if="event.status">({{ event.status }})</span>
+        </h4>
+        <div class="flex justify-between">
+            <h5>{{ event.date }}</h5>
             <NuxtImg
-                v-if="event.img_link"
-                :src="event.img_link"
-                :alt="event.title"
-                fit="cover"
-                loading="lazy"
-                class="w-full max-w-2xl h-full rounded-lg mb-4 max-h-42 object-cover"
+                v-if="user"
+                :src="isFavorited(event.id) ? '/heart-fill.svg' : '/heart.svg'"
+                :alt="isFavorited(event.id) ? 'Remove from favorites' : 'Favorite event'"
+                class="h-5 w-5 cursor-pointer"
+                :class="{ 'opacity-50': pendingIds.has(event.id) }"
+                @click.prevent.stop="favoriteEvent(event.id)"
             />
-            <img v-else src="/placeholder.png" alt="No image"
-                 class="w-full h-42 max-w-2xl rounded-lg mb-4 max-h-42 object-cover" />
-            <h4 class="font-semibold text-nowrap">
-                {{ event.title }} <span v-if="event.status">({{ event.status }})</span>
-            </h4>
-            <div class="flex justify-between">
-                <h5>{{ event.date }}</h5>
-                <NuxtImg
-                    v-if="user"
-                    :src="isFavorited(event.id) ? '/heart-fill.svg' : '/heart.svg'"
-                    :alt="isFavorited(event.id) ? 'Remove from favorites' : 'Favorite event'"
-                    class="h-5 w-5 cursor-pointer"
-                    :class="{ 'opacity-50': pendingIds.has(event.id) }"
-                    @click.prevent.stop="favoriteEvent(event.id)"
-                />
-            </div>
-        </NuxtLink>
+        </div>
     </div>
 </template>

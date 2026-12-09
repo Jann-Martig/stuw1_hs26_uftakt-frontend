@@ -13,7 +13,7 @@ const { data: favorites } = await useAsyncData(
 
     const { data, error } = await supabase
       .from('user_favorited_events')
-      .select('event_id, eventsnew(*)')
+      .select('event_id, eventstwo(*)')
       .eq('user_id', userId.value)   // your FK column name
 
     if (error) {
@@ -21,7 +21,7 @@ const { data: favorites } = await useAsyncData(
       return []
     }
 
-    return data.map(row => row.eventsnew).filter(Boolean)
+    return data.map(row => row.eventstwo).filter(Boolean)
   },
   { watch: [userId] },
 )
