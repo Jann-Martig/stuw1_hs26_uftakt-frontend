@@ -22,22 +22,27 @@ onMounted(() => {
   getEvents()
 })
 
-// filter logic only: takes all events, returns the filtered ones
-const { city, venue, genre, period, filteredEvents, cities, venues, genres } = useEventFilter(events)
+// filter logic only: takes all events, returns the filtered ones + the options for the island
+const {
+  venues, cities, genres, period, filteredEvents,
+  venueOptions, cityOptions, genreOptions, periodOptions, reset,
+} = useEventFilter(events)
 </script>
 
 <template>
-  <NavigationBar />
-
-  <EventFilter
-    v-model:city="city"
-    v-model:venue="venue"
-    v-model:genre="genre"
-    v-model:period="period"
-    :cities="cities"
-    :venues="venues"
-    :genres="genres"
-  />
-
   <EventCanvas :events="filteredEvents" @unfavorited="removeFromFeed" />
+
+  <!-- the island: wordmark, four selectors, account. Wordmark resets the filters -->
+  <NavigationBar @home="reset">
+    <EventFilter
+      v-model:venues="venues"
+      v-model:cities="cities"
+      v-model:genres="genres"
+      v-model:period="period"
+      :venue-options="venueOptions"
+      :city-options="cityOptions"
+      :genre-options="genreOptions"
+      :period-options="periodOptions"
+    />
+  </NavigationBar>
 </template>

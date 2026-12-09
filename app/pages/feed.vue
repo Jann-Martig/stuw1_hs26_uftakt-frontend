@@ -33,7 +33,7 @@ function removeFromFeed(eventId) {
 </script>
 
 <template>
-  <div>
+  <div class="pt-20">
     <NavigationBar />
 
     <h2 class="text-3xl text-white p-4">My favorites</h2>

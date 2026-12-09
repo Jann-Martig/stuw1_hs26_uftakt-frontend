@@ -1,14 +1,16 @@
-// which venue is in which city (name must match venue_name in Supabase exactly)
-const venueCities = {
-  'Café Kairo': 'Bern',
-  'bogenf': 'Zürich',
-  'cave12': 'Genf',
-  'dynamo': 'Zürich',
-  'kiff': 'Aarau',
-  'schuur': 'Luzern',
-}
+// Filter logic only (Supabase loading stays in index.vue).
+// Venue, city and genre are multi-select, time is single-select.
 
-// returns { from, to } for the selected period (to is exclusive)
+export const PERIODS = [
+  { value: 'upcoming',  label: 'All upcoming' },
+  { value: 'today',     label: 'Today' },
+  { value: 'thisWeek',  label: 'This week' },
+  { value: 'nextWeek',  label: 'Next week' },
+  { value: 'thisMonth', label: 'This month' },
+  { value: 'nextMonth', label: 'Next month' },
+]
+
+// returns { from, to } for the selected period (to is exclusive, null = open end)
 function getRange(p) {
   const now = new Date()
   const y = now.getFullYear()
@@ -17,54 +19,116 @@ function getRange(p) {
   const monday = d - ((now.getDay() + 6) % 7)
 
   const ranges = {
+    upcoming:  { from: new Date(y, m, d),          to: null },
     today:     { from: new Date(y, m, d),          to: new Date(y, m, d + 1) },
     thisWeek:  { from: new Date(y, m, d),          to: new Date(y, m, monday + 7) },
     nextWeek:  { from: new Date(y, m, monday + 7), to: new Date(y, m, monday + 14) },
     thisMonth: { from: new Date(y, m, d),          to: new Date(y, m + 1, 1) },
     nextMonth: { from: new Date(y, m + 1, 1),      to: new Date(y, m + 2, 1) },
   }
-  return ranges[p] ?? null
+  return ranges[p] ?? ranges.upcoming
 }
 
-// is the event date inside the selected period?
+// "2026-12-09" as a local date (new Date("…") would be UTC)
+function localDate(dateString) {
+  const [y, m, d] = String(dateString).split('-').map(Number)
+  return new Date(y, m - 1, d)
+}
+
 function inPeriod(dateString, period) {
-  const range = getRange(period)
-  if (!range) return true
-
-  const date = new Date(dateString)
-  return date >= range.from && date < range.to
+  if (!dateString) return false
+  const { from, to } = getRange(period)
+  const date = localDate(dateString)
+  return date >= from && (!to || date < to)
 }
 
-const unique = list => [...new Set(list.filter(Boolean))].sort()
+// "Rap, Hip Hop, Pop" -> ['Rap', 'Hip Hop', 'Pop']
+export function genresOf(event) {
+  return String(event.genre ?? '').split(',').map(g => g.trim()).filter(Boolean)
+}
+
+const cityOf = event => venueInfo(event.venue_name).city
+
+const plural = { venue: 'venues', city: 'cities', genre: 'genres' }
+
+// button text: "All venues" -> one name -> "3 venues"
+export function filterLabel(kind, selected, nameOf = v => v) {
+  if (!selected.length) return `All ${plural[kind]}`
+  if (selected.length === 1) return nameOf(selected[0])
+  return `${selected.length} ${plural[kind]}`
+}
 
 export function useEventFilter(events) {
-  const city = ref('')
-  const venue = ref('')
-  const genre = ref('')
-  const period = ref('')
+  const venues = ref([])   // selected venue_name keys
+  const cities = ref([])
+  const genres = ref([])
+  const period = ref('upcoming')
 
-  // dropdown options from the loaded events
-  const cities = unique(Object.values(venueCities))
-  const genres = computed(() => unique(events.value.map(e => e.genre)))
-  const venues = computed(() =>
-    unique(events.value.map(e => e.venue_name))
-      .filter(v => !city.value || venueCities[v] === city.value),
+  // skip = the filter whose own options are being counted
+  function matches(e, skip) {
+    return (skip === 'venue' || !venues.value.length || venues.value.includes(e.venue_name))
+      && (skip === 'city' || !cities.value.length || cities.value.includes(cityOf(e)))
+      && (skip === 'genre' || !genres.value.length || genresOf(e).some(g => genres.value.includes(g)))
+      && (skip === 'period' || inPeriod(e.date, period.value))
+  }
+
+  const filteredEvents = computed(() => events.value.filter(e => matches(e)))
+
+  // count per value, taking all other filters into account
+  function countBy(skip, valuesOf) {
+    const counts = new Map()
+    for (const e of events.value) {
+      if (!matches(e, skip)) continue
+      for (const v of valuesOf(e)) counts.set(v, (counts.get(v) ?? 0) + 1)
+    }
+    return counts
+  }
+
+  // most hits first; options with 0 hits disappear, unless they are selected
+  function toOptions(counts, selected) {
+    for (const v of selected) if (!counts.has(v)) counts.set(v, 0)
+    return [...counts]
+      .sort((a, b) => b[1] - a[1] || String(a[0]).localeCompare(String(b[0])))
+      .map(([value, count]) => ({ value, count }))
+  }
+
+  const venueOptions = computed(() =>
+    toOptions(countBy('venue', e => [e.venue_name]), venues.value).map(o => ({
+      ...o,
+      label: venueInfo(o.value).name,
+      sub: venueInfo(o.value).city,
+      venue: o.value,
+    })),
   )
 
-  // recalculated automatically when a filter or the events change
-  const filteredEvents = computed(() =>
-    events.value.filter(e =>
-      (!city.value || venueCities[e.venue_name] === city.value)
-      && (!venue.value || e.venue_name === venue.value)
-      && (!genre.value || e.genre === genre.value)
-      && inPeriod(e.date, period.value),
-    ),
+  const cityOptions = computed(() =>
+    toOptions(countBy('city', e => [cityOf(e)].filter(Boolean)), cities.value)
+      .map(o => ({ ...o, label: o.value })),
   )
 
-  // chosen venue is not in the new city -> reset it
-  watch(city, () => {
-    if (venue.value && !venues.value.includes(venue.value)) venue.value = ''
+  const genreOptions = computed(() =>
+    toOptions(countBy('genre', genresOf), genres.value)
+      .map(o => ({ ...o, label: o.value })),
+  )
+
+  const periodOptions = computed(() => {
+    const base = events.value.filter(e => matches(e, 'period'))
+    return PERIODS
+      .map(p => ({ ...p, count: base.filter(e => inPeriod(e.date, p.value)).length }))
+      .filter(p => p.count > 0 || p.value === period.value || p.value === 'upcoming')
   })
 
-  return { city, venue, genre, period, filteredEvents, cities, venues, genres }
+  function reset() {
+    venues.value = []
+    cities.value = []
+    genres.value = []
+    period.value = 'upcoming'
+  }
+
+  return {
+    venues, cities, genres, period,
+    filteredEvents,
+    venueOptions, cityOptions, genreOptions, periodOptions,
+    reset,
+  }
 }
