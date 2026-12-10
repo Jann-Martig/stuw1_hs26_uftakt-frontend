@@ -42,9 +42,9 @@
 </template>
 
 <script setup>
-import { posterUrl, posterLowest } from '~/utils/posterUrl'
-import { POSTER_MODE } from '~/config/posters'   // ← typo guard: POSTER_MODE
-import { preloadImage, whenIdle } from '~/utils/posterPreload'
+import { posterLowest, posterHero } from '~/utils/posterUrl'
+import { preloadImage } from '~/utils/posterPreload'
+import { HERO_UPGRADE } from '~/config/posters'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -52,12 +52,9 @@ const props = defineProps({
   showImage: { type: Boolean, default: true },
   // true while the real image format is unknown (show it whole, object-fit: contain)
   guessed: { type: Boolean, default: false },
-  // first pass, loaded for every tile on the page
-  lowWidth: { type: Number, default: 400 },
-  // second pass, loaded once the page is ready and the tile is near the viewport
-  highWidth: { type: Number, default: 800 },
-  // false: lowest variant only, no second pass (testing, reduced data)
-  upgrade: { type: Boolean, default: POSTER_MODE === 'staged' },
+  // true: focused hero – one sharper variant, loaded once and kept.
+  // false: canvas tile – lowest variant only, nothing else is ever requested.
+  hero: { type: Boolean, default: false },
 })
 
 // ratio: height / width of the loaded image; failed: image could not be loaded
@@ -67,21 +64,15 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
 const imgEl = ref(null)
-const loaded = ref(false)     // low-res image has painted
-const upgraded = ref(false)   // high-res image has been swapped in
-const inView = ref(false)     // tile is within 300px of the viewport
+const loaded = ref(false)    // an image has painted
+const upgraded = ref(false)  // the hero variant is in place
 
-const lowSrc = computed(() =>
-  props.upgrade ? posterUrl(props.event, props.lowWidth) : posterLowest(props.event),
-)
-const highSrc = computed(() => (props.upgrade ? posterUrl(props.event, props.highWidth) : ''))
+const lowSrc = computed(() => posterLowest(props.event))
+const heroSrc = computed(() => (props.hero && HERO_UPGRADE ? posterHero(props.event) : ''))
 const canUpgrade = computed(
-  () => props.upgrade && !!highSrc.value && highSrc.value !== lowSrc.value,
+  () => props.showImage && !!heroSrc.value && heroSrc.value !== lowSrc.value,
 )
 const src = ref(lowSrc.value)
-
-// page-wide gate: opens when every low-res poster on the page has settled
-const { ready, register } = usePosterUpgrade()
 
 const venue = computed(() => venueInfo(props.event.venue_name))
 const cancelled = computed(() => props.event.status === 'cancelled')
@@ -106,8 +97,6 @@ const venueLine = computed(() =>
     .join(' · '),
 )
 
-let observer = null
-let settle = () => {}
 let upgrading = false
 let upgradeFailed = false
 let ratioSent = false
@@ -116,77 +105,63 @@ function onLoad() {
   const img = imgEl.value
   if (!img) return
   loaded.value = true
-  // the 800 has the same aspect ratio, so report it only once
+  // the hero variant has the same aspect ratio, so report it only once
   if (!ratioSent && img.naturalWidth && img.naturalHeight) {
     ratioSent = true
     emit('ratio', img.naturalHeight / img.naturalWidth)
   }
-  if (!upgraded.value) settle() // this tile's low-res pass is done
 }
 
 function onError() {
   if (upgraded.value) {
-    // the swap failed – fall back to the 400 rather than showing a broken tile
+    // the hero swap failed – keep the low-res one instead of a broken tile
     upgraded.value = false
     upgradeFailed = true
     src.value = lowSrc.value
     return
   }
-  settle()
   emit('failed')
 }
 
-function saveDataOn() {
-  const c = navigator.connection
-  return !!(c && (c.saveData || /(^|-)2g$/.test(c.effectiveType || '')))
-}
-
-async function maybeUpgrade() {
-  if (upgrading || upgraded.value || upgradeFailed || !canUpgrade.value) return
-  if (!ready.value || !inView.value || !loaded.value) return
-  if (typeof navigator !== 'undefined' && saveDataOn()) return
-
+/**
+ * Hero only. The low-res variant is already on screen (and cached from the canvas),
+ * so nothing flashes; the sharper one is fetched and decoded, then swapped in.
+ * It never swaps back, and flipping the card does not remount the image.
+ */
+async function upgradeHero() {
+  if (!canUpgrade.value || upgrading || upgraded.value || upgradeFailed) return
   upgrading = true
   try {
-    await whenIdle()                 // let the current scroll frame finish first
-    await preloadImage(highSrc.value) // cached + decoded before we touch :src
-    src.value = highSrc.value         // paints on the next frame, no opacity change
+    await preloadImage(heroSrc.value)      // cached + decoded before we touch :src
+    if (src.value !== lowSrc.value) return // the hero was re-pointed meanwhile
+    src.value = heroSrc.value
     upgraded.value = true
-    observer?.disconnect()
-    observer = null
   } catch {
-    upgradeFailed = true // keeps the 400; don't hammer a URL that already failed
+    upgradeFailed = true                   // keep the low-res variant, don't retry
   } finally {
     upgrading = false
   }
 }
 
-watch([ready, loaded, inView], maybeUpgrade)
+// belt and braces: EventCanvas keys the hero by event id, so this rarely fires
+watch(lowSrc, (next) => {
+  if (next === src.value) return
+  src.value = next
+  loaded.value = false
+  upgraded.value = false
+  upgrading = false
+  upgradeFailed = false
+  ratioSent = false
+  nextTick(() => {
+    if (imgEl.value?.complete && imgEl.value.naturalWidth) onLoad()
+    upgradeHero()
+  })
+})
 
 onMounted(() => {
   const img = imgEl.value
-  const wantsUpgrade = canUpgrade.value && !!img
-  settle = wantsUpgrade ? register() : () => {}
-
-  if (!img) return
-  if (img.complete && img.naturalWidth) onLoad()
-  if (!wantsUpgrade) return
-
-  observer = new IntersectionObserver(
-    (entries) => {
-      if (!entries.some((e) => e.isIntersecting)) return
-      inView.value = true
-      maybeUpgrade()
-    },
-    { rootMargin: '300px 0px', threshold: 0 },
-  )
-  observer.observe(img)
-})
-
-onBeforeUnmount(() => {
-  observer?.disconnect()
-  observer = null
-  settle() // a tile that unmounts before loading must not hold the gate shut
+  if (img?.complete && img.naturalWidth) onLoad()
+  if (canUpgrade.value) upgradeHero()
 })
 </script>
 

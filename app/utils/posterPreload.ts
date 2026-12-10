@@ -40,14 +40,3 @@ export function preloadImage(url: string): Promise<void> {
     pump()
   })
 }
-
-/** Resolves in the next idle slot (or shortly after), so upgrades never fight a scroll. */
-export function whenIdle(timeoutMs = 300): Promise<void> {
-  return new Promise<void>((resolve) => {
-    if (typeof window !== 'undefined' && 'requestIdleCallback' in window) {
-      window.requestIdleCallback(() => resolve(), { timeout: timeoutMs })
-    } else {
-      setTimeout(resolve, 16)
-    }
-  })
-}
