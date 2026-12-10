@@ -54,7 +54,7 @@
       >
         <div class="hero-flip" :class="{ 'is-flipped': flipped }">
           <div class="hero-face hero-front">
-            <EventPoster :event="hero.event" :show-image="hero.showImage" sizes="1408px" />
+            <EventPoster :event="hero.event" :show-image="hero.showImage" />
           </div>
           <div class="hero-face hero-back">
             <EventInfo
