@@ -3,7 +3,7 @@ export interface EventWithImages {
   status?: string | null
   date?: string | null
   image_url?: string | null
-  /** eventstwo.image_variants: { "400": url, "800": url, "2048": url } */
+  /** music_events.image_variants: { "400": url, "800": url, "2048": url } */
   image_variants?: Record<string, string> | null
   image_width?: number | null
   image_height?: number | null
