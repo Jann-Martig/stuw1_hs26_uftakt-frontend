@@ -4,7 +4,7 @@ const events = ref([])
 const error = ref(null)
 
 async function getEvents() {
-  const { data, error: fetchError } = await supabase.from('eventstwo').select()
+  const { data, error: fetchError } = await supabase.from('music_events').select()
 
   if (fetchError) {
     error.value = fetchError

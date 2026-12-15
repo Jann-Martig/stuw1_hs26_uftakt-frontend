@@ -4,20 +4,18 @@
     :class="{ 'is-cancelled': cancelled, 'is-typo': !showImage }"
     :style="showImage ? null : { background: venue.card, color: venue.ink }"
   >
-    <!-- image tile -->
+    <!-- image tile: starts at lowWidth, swaps to highWidth once the page is ready -->
     <img
       v-if="showImage"
       ref="imgEl"
-      :src="event.image_url"
-      :srcset="srcset || undefined"
-      :sizes="sizes"
+      :src="src"
       :alt="event.title"
       decoding="async"
       draggable="false"
       class="tile-img"
       :class="{ 'is-loaded': loaded, 'is-guess': guessed }"
       @load="onLoad"
-      @error="emit('failed')"
+      @error="onError"
     >
 
     <!-- typo card (no image, or a later date of a recurring series) -->
@@ -44,7 +42,9 @@
 </template>
 
 <script setup>
-import { eventSrcset } from '~/utils/eventSrcset'
+import { posterLowest, posterHero } from '~/utils/posterUrl'
+import { preloadImage } from '~/utils/posterPreload'
+import { HERO_UPGRADE } from '~/config/posters'
 
 const props = defineProps({
   event: { type: Object, required: true },
@@ -52,8 +52,9 @@ const props = defineProps({
   showImage: { type: Boolean, default: true },
   // true while the real image format is unknown (show it whole, object-fit: contain)
   guessed: { type: Boolean, default: false },
-  // srcset sizes: 220px tile at zoom 1.8; the hero needs a bigger image
-  sizes: { type: String, default: '396px' },
+  // true: focused hero – one sharper variant, loaded once and kept.
+  // false: canvas tile – lowest variant only, nothing else is ever requested.
+  hero: { type: Boolean, default: false },
 })
 
 // ratio: height / width of the loaded image; failed: image could not be loaded
@@ -63,9 +64,16 @@ const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', '
 const WEEKDAYS = ['SUN', 'MON', 'TUE', 'WED', 'THU', 'FRI', 'SAT']
 
 const imgEl = ref(null)
-const loaded = ref(false)
+const loaded = ref(false)    // an image has painted
+const upgraded = ref(false)  // the hero variant is in place
 
-const srcset = computed(() => eventSrcset(props.event))
+const lowSrc = computed(() => posterLowest(props.event))
+const heroSrc = computed(() => (props.hero && HERO_UPGRADE ? posterHero(props.event) : ''))
+const canUpgrade = computed(
+  () => props.showImage && !!heroSrc.value && heroSrc.value !== lowSrc.value,
+)
+const src = ref(lowSrc.value)
+
 const venue = computed(() => venueInfo(props.event.venue_name))
 const cancelled = computed(() => props.event.status === 'cancelled')
 
@@ -89,18 +97,71 @@ const venueLine = computed(() =>
     .join(' · '),
 )
 
+let upgrading = false
+let upgradeFailed = false
+let ratioSent = false
+
 function onLoad() {
   const img = imgEl.value
   if (!img) return
   loaded.value = true
-  if (img.naturalWidth && img.naturalHeight) {
+  // the hero variant has the same aspect ratio, so report it only once
+  if (!ratioSent && img.naturalWidth && img.naturalHeight) {
+    ratioSent = true
     emit('ratio', img.naturalHeight / img.naturalWidth)
   }
 }
 
-// image may already be complete (browser cache) before the listener runs
+function onError() {
+  if (upgraded.value) {
+    // the hero swap failed – keep the low-res one instead of a broken tile
+    upgraded.value = false
+    upgradeFailed = true
+    src.value = lowSrc.value
+    return
+  }
+  emit('failed')
+}
+
+/**
+ * Hero only. The low-res variant is already on screen (and cached from the canvas),
+ * so nothing flashes; the sharper one is fetched and decoded, then swapped in.
+ * It never swaps back, and flipping the card does not remount the image.
+ */
+async function upgradeHero() {
+  if (!canUpgrade.value || upgrading || upgraded.value || upgradeFailed) return
+  upgrading = true
+  try {
+    await preloadImage(heroSrc.value)      // cached + decoded before we touch :src
+    if (src.value !== lowSrc.value) return // the hero was re-pointed meanwhile
+    src.value = heroSrc.value
+    upgraded.value = true
+  } catch {
+    upgradeFailed = true                   // keep the low-res variant, don't retry
+  } finally {
+    upgrading = false
+  }
+}
+
+// belt and braces: EventCanvas keys the hero by event id, so this rarely fires
+watch(lowSrc, (next) => {
+  if (next === src.value) return
+  src.value = next
+  loaded.value = false
+  upgraded.value = false
+  upgrading = false
+  upgradeFailed = false
+  ratioSent = false
+  nextTick(() => {
+    if (imgEl.value?.complete && imgEl.value.naturalWidth) onLoad()
+    upgradeHero()
+  })
+})
+
 onMounted(() => {
-  if (imgEl.value?.complete && imgEl.value.naturalWidth) onLoad()
+  const img = imgEl.value
+  if (img?.complete && img.naturalWidth) onLoad()
+  if (canUpgrade.value) upgradeHero()
 })
 </script>
 

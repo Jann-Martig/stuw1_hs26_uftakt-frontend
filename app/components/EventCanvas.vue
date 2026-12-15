@@ -54,7 +54,7 @@
       >
         <div class="hero-flip" :class="{ 'is-flipped': flipped }">
           <div class="hero-face hero-front">
-            <EventPoster :event="hero.event" :show-image="hero.showImage" sizes="1408px" />
+            <EventPoster :key="hero.event.id" :event="hero.event" :show-image="hero.showImage" hero />
           </div>
           <div class="hero-face hero-back">
             <EventInfo
@@ -72,6 +72,9 @@
 </template>
 
 <script setup>
+import { posterHero } from '~/utils/posterUrl'
+import { preloadImage } from '~/utils/posterPreload'
+
 const props = defineProps({
   events: { type: Array, default: () => [] },
 })
@@ -590,6 +593,9 @@ function focusTile(t) {
   if (focus.value?.key === t.key) return
   stopMomentum()
   stopZoomAnimation()
+
+  // fetched during the 700ms glide, so it is already cached when the hero paints
+  if (t.showImage) preloadImage(posterHero(t.event)).catch(() => {})
 
   // another tile while focused: the current canvas fades out as a whole
   if (focus.value) {

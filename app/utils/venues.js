@@ -1,4 +1,4 @@
-// Display data per venue, keyed by eventstwo.venue_name.
+// Display data per venue, keyed by music_events.venue_name.
 // card / ink: colours of the typo card (tile without image).
 const VENUES = {
   'schuur': { name: 'Schüür', city: 'Lucerne' },
