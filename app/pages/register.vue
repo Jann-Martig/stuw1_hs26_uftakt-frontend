@@ -1,4 +1,7 @@
 <script setup lang="ts">
+definePageMeta({ layout: 'auth' })
+useHead({ title: 'Sign up — uftakt' })
+
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 
@@ -8,19 +11,14 @@ if (user.value) {
 
 const email = ref('')
 const password = ref('')
-const confirmPassword = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
 const successMessage = ref('')
+const showPassword = ref(false)
 
 async function signUp() {
   errorMessage.value = ''
   successMessage.value = ''
-
-  if (password.value !== confirmPassword.value) {
-    errorMessage.value = 'Passwords do not match.'
-    return
-  }
 
   loading.value = true
 
@@ -52,62 +50,22 @@ async function signUp() {
 </script>
 
 <template>
-  <div class="register-wrapper bg-amber-400">
-    <form class="register-card" @submit.prevent="signUp">
-      <h1>Create account</h1>
+  <h1 class="auth-title">Create account</h1>
 
-      <label for="email">Email</label>
-      <input
-        id="email"
-        v-model="email"
-        type="email"
-        autocomplete="email"
-        required
-      >
+  <form class="auth-form" @submit.prevent="signUp">
+    <div class="auth-field">
+      <label class="auth-label" for="authEmail">Email</label>
+      <input id="authEmail" v-model="email" class="auth-input" type="email" name="email" autocomplete="email" required>
+    </div>
+    <AuthPassword id="authPw" v-model="password" v-model:shown="showPassword" autocomplete="new-password" />
 
-      <label for="password">Password</label>
-      <input
-        id="password"
-        v-model="password"
-        type="password"
-        autocomplete="new-password"
-        required
-      >
+    <p v-if="errorMessage" class="auth-msg auth-msg--error" role="alert">{{ errorMessage }}</p>
+    <p v-if="successMessage" class="auth-msg" role="status">{{ successMessage }}</p>
 
-      <label for="confirm-password">Confirm password</label>
-      <input
-        id="confirm-password"
-        v-model="confirmPassword"
-        type="password"
-        autocomplete="new-password"
-        required
-      >
-
-      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-      <p v-if="successMessage" class="success">{{ successMessage }}</p>
-
-      <button type="submit" :disabled="loading">
-        {{ loading ? 'Creating account…' : 'Create account' }}
-      </button>
-
-      <NuxtLink to="/login">Already have an account? Sign in</NuxtLink>
-    </form>
-  </div>
+    <button id="authSubmit" class="auth-btn" type="submit" :disabled="loading">
+      <span class="auth-btn-label">Sign Up</span>
+      <AuthArrow />
+    </button>
+    <p class="auth-fine">By signing up you accept the <a href="#" @click.prevent>terms of use</a> and the <a href="#" @click.prevent>privacy policy</a>.</p>
+  </form>
 </template>
-
-<style scoped>
-.register-wrapper {
-  display: flex;
-  justify-content: center;
-  padding: 4rem 1rem;
-}
-.register-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 360px;
-}
-.error { color: #c0392b; font-size: 0.875rem; }
-.success { color: #27703f; font-size: 0.875rem; }
-</style>

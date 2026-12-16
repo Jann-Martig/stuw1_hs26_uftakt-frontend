@@ -1,28 +1,37 @@
 // Display data per venue, keyed by music_events.venue_name.
-// card / ink: colours of the typo card (tile without image).
-const VENUES = {
-  'schuur': { name: 'Schüür', city: 'Lucerne' },
-  'dynamo': { name: 'Dynamo', city: 'Zurich' },
-  'kiff': { name: 'KIFF', city: 'Aarau' },
-  'bogenf': { name: 'Bogen F', city: 'Zurich', card: '#ff5a1f', ink: '#2c2c2c' },
-  'Café Kairo': { name: 'Café Kairo', city: 'Bern' },
-  'cave12': { name: 'Cave12', city: 'Geneva', card: '#2c2c2c', ink: '#f3f2ef' },
+// Everything comes from the Supabase table "venues"
+//   venue_name  = music_events.venue_name (the key)
+//   name        = display name, e.g. "Schüür"
+//   city        = e.g. "Lucerne"
+//   logo_url    = image URL (optional; without one the initials are shown in a square)
+// loaded once by loadVenues() (index.vue, feed.vue). Until it is there, or for a venue
+// without a row, the venue_name is the name, with no city and no logo.
+// The colours of the typo card (tile without image) are design: styles.css (.card[data-venue]).
+
+import { shallowRef } from 'vue'
+
+const venues = shallowRef({})
+let loading = null
+
+export function loadVenues(supabase) {
+  loading ??= supabase.from('venues').select().then(({ data, error }) => {
+    if (error) {
+      console.warn('[venues] could not load the venues table:', error.message)
+      loading = null   // try again next time
+      return
+    }
+    venues.value = Object.fromEntries((data ?? []).map(v => [v.venue_name, v]))
+  })
+  return loading
 }
 
-// logo: optional image path, e.g. '/venues/schuur.png' (file in public/venues/).
-// Without a logo the filter shows the initials in a square.
-
-const DEFAULT_CARD = '#d9d5cc'
-const DEFAULT_INK = '#2c2c2c'
-
 export function venueInfo(key) {
-  const v = VENUES[key] ?? { name: key ?? '', city: '' }
+  const v = venues.value[key] ?? {}
+  const name = v.name || key || ''
   return {
-    name: v.name,
-    city: v.city,
-    card: v.card ?? DEFAULT_CARD,
-    ink: v.ink ?? DEFAULT_INK,
-    logo: v.logo ?? null,
-    initials: v.name.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').map(w => w[0]).join('').slice(0, 2).toUpperCase(),
+    name,
+    city: v.city ?? '',
+    logo: v.logo_url || null,
+    initials: name.replace(/[^\p{L}\p{N} ]/gu, '').split(' ').filter(Boolean).map(w => w[0]).join('').slice(0, 2).toUpperCase(),
   }
 }

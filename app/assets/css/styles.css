@@ -1,0 +1,776 @@
+/* uftakt — the canvas, the island and the concert sheet (1:1 from the design prototype).
+   Loaded on every page (main.css); the secondary pages add pages.css. */
+/* ==========================================================================
+   Design tokens — tweak here first
+   ========================================================================== */
+:root {
+  --bg: #f3f2ef;
+  --surface: #ffffff;
+  --ink: #2c2c2c;
+  --muted: #8b8984;
+  --line: rgba(17, 17, 16, 0.08);
+  --placeholder: #e4e2dd;
+  --pill: #efeeec;           /* grey pills on the info side */
+
+  --radius-tile: 0;
+  --radius-pill: 999px;
+
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+
+  /* top bar: logo, filters and account share one height */
+  --bar-h: 54px;
+  --chrome-bg: rgba(255, 255, 255, 0.86);
+
+  --on-ink: #fff;                       /* text on ink-coloured pills and buttons */
+  --hover: rgba(17, 17, 16, 0.06);      /* hover / open selector */
+  --hover-soft: rgba(17, 17, 16, 0.05); /* hover option row */
+  --check-line: rgba(17, 17, 16, 0.2);
+  --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.05), 0 18px 48px rgba(0, 0, 0, 0.14);
+  --shadow-hero: 0 2px 6px rgba(0, 0, 0, 0.04), 0 24px 64px rgba(0, 0, 0, 0.14);
+}
+
+/* Graphit — the dark UI: <html data-ui="graphit">, set by theme.js (account setting or device) */
+html[data-ui="graphit"] {
+  color-scheme: dark;
+  --bg: #171716;
+  --surface: #2d2d2b;
+  --ink: #eeece7;
+  --on-ink: #171716;
+  --muted: #8f8d87;
+  --line: rgba(255, 255, 255, 0.1);
+  --placeholder: #242423;
+  --pill: #3a3a37;
+  --chrome-bg: rgba(40, 40, 38, 0.82);
+  --hover: rgba(255, 255, 255, 0.08);
+  --hover-soft: rgba(255, 255, 255, 0.06);
+  --check-line: rgba(255, 255, 255, 0.28);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+  --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.3), 0 18px 48px rgba(0, 0, 0, 0.5);
+  --shadow-hero: 0 2px 6px rgba(0, 0, 0, 0.3), 0 24px 64px rgba(0, 0, 0, 0.55);
+}
+/* Hell — the clean light UI: <html data-ui="hell">, set by theme.js.
+   Neutral greys without a warm tint, white surfaces, near-black ink. */
+html[data-ui="hell"] {
+  color-scheme: light;
+  --bg: #f6f6f6;
+  --surface: #ffffff;
+  --ink: #111111;
+  --on-ink: #ffffff;
+  --muted: #8c8c8c;
+  --line: rgba(0, 0, 0, 0.08);
+  --placeholder: #ebebeb;
+  --pill: #f1f1f1;
+  --chrome-bg: rgba(255, 255, 255, 0.78);
+  --hover: rgba(0, 0, 0, 0.05);
+  --hover-soft: rgba(0, 0, 0, 0.04);
+  --check-line: rgba(0, 0, 0, 0.18);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+  --shadow-pop: 0 2px 6px rgba(0, 0, 0, 0.04), 0 18px 48px rgba(0, 0, 0, 0.1);
+  --shadow-hero: 0 2px 6px rgba(0, 0, 0, 0.04), 0 24px 64px rgba(0, 0, 0, 0.12);
+}
+
+* { box-sizing: border-box; }
+html, body { height: 100%; margin: 0; }
+body {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.4 var(--font);
+  -webkit-font-smoothing: antialiased;
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+[hidden] { display: none !important; }
+
+/* ==========================================================================
+   Canvas
+   ========================================================================== */
+.viewport {
+  position: fixed;
+  inset: 0;
+  overflow: hidden;
+  overflow: clip;            /* never scrolls, not even to show a focused button — the camera moves the canvas */
+  touch-action: none;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+}
+.viewport.is-dragging { cursor: grabbing; }
+.viewport.is-dragging .tile { pointer-events: none; }
+
+.world {
+  position: absolute;
+  left: 0;
+  top: 0;
+  transform-origin: 0 0;   /* no will-change: it freezes the raster, zoomed text gets blurry */
+  transition: opacity 0.18s ease;
+}
+.world.is-fading { opacity: 0; }
+
+.empty {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%, -50%);
+  margin: 0;
+  color: var(--muted);
+}
+
+/* ---------- Tile ---------- */
+.tile {
+  position: absolute;
+  left: 0;
+  top: 0;
+  contain: layout paint style;
+  cursor: pointer;
+}
+.tile.is-hidden { visibility: hidden; }
+
+.media {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-tile);
+  overflow: hidden;
+  background: var(--placeholder);
+  container-type: inline-size;
+}
+.media img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  opacity: 0;
+  transition: opacity 0.35s ease;
+  -webkit-user-drag: none;
+}
+.is-loaded .media img { opacity: 1; }
+
+/* Hover: the whole picture darkens evenly */
+.media::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  background: #000;
+  opacity: 0;
+  transition: opacity 0.25s ease;
+  pointer-events: none;
+}
+@media (hover: hover) {
+  .tile:hover .media::after { opacity: 0.2; }
+}
+.tile.is-spot .media:not(:has(.card))::after { opacity: 0.2; }   /* touch: the tile in the middle of the screen (app.js spotlight) */
+
+/* Hover caption: the title at the bottom, the date in the top right corner, the
+   same size; each on its own soft shade so it reads on any picture */
+.cap {
+  position: absolute;
+  inset: 0;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  align-items: flex-start;
+  padding: 12px 14px 13px;
+  background:
+    linear-gradient(to bottom, rgba(0, 0, 0, 0.5), rgba(0, 0, 0, 0.2) 48px, transparent 80px),
+    linear-gradient(to top, rgba(0, 0, 0, 0.75), rgba(0, 0, 0, 0.38) 55px, transparent 110px);
+  color: #fff;
+  opacity: 0;
+  transition: opacity 0.25s ease;   /* only fades in, together with the darkening — no sliding */
+  pointer-events: none;
+}
+.cap-title, .cap-date {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 700;
+  /* Helvetica Neue has no face above Bold — a hairline stroke makes it heavier */
+  -webkit-text-stroke: 0.4px currentColor;
+  line-height: 1.08;
+  letter-spacing: -0.02em;
+  overflow-wrap: anywhere;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+/* the date: top right, one line, as big as the title */
+.cap-date { align-self: flex-end; display: block; white-space: nowrap; font-variant-numeric: tabular-nums; }
+@media (hover: hover) {
+  .tile:hover .cap { opacity: 1; }
+}
+.tile.is-spot .cap { opacity: 1; }
+
+/* tiles without a picture: the venue's colour and just the title, as big as the
+   caption on a picture; the date comes on hover (top right), like there */
+.card.card--tile { justify-content: flex-end; padding: 12px 14px 13px; }
+.card--tile .cap-date {
+  position: absolute;
+  top: 12px;
+  right: 14px;
+  opacity: 0;
+  transition: opacity 0.25s ease;   /* only fades in, together with the darkening — no sliding */
+}
+@media (hover: hover) {
+  .tile:hover .card--tile .cap-date { opacity: 1; }
+}
+.tile.is-spot .card--tile .cap-date { opacity: 1; }
+/* the status flag sits in the same corner: it gives way while the date shows */
+.flag { transition: opacity 0.2s ease; }
+@media (hover: hover) {
+  .tile:not(.is-focus):hover .flag { opacity: 0; }
+}
+.tile.is-spot .flag { opacity: 0; }
+
+/* Status */
+.flag {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  padding: 3px 7px;
+  border-radius: 4px;
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 10px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+}
+.is-cancelled .media img { filter: grayscale(1); opacity: 0.5; }
+
+/* picture's format unknown: show it whole instead of filling the box */
+.media--fit img { object-fit: contain; }
+
+/* Colour card (events without a picture): the venue's colour; tiles add the title (.card--tile) */
+.card {
+  position: absolute;
+  inset: 0;
+  display: flex;
+  flex-direction: column;
+  padding: 7cqw 7cqw 6cqw;
+  background: var(--card-bg, #dedbd4);
+  color: var(--card-ink, var(--ink));
+  font-family: var(--font-display);
+}
+/* the colour per venue and look (Hell = the default; music_events.venue_name in data-venue) */
+.card { --card-bg: #ebebeb; --card-ink: #111111; }
+.card[data-venue="Bogen F"] { --card-bg: #ff5a1f; --card-ink: #111111; }
+.card[data-venue="cave12"] { --card-bg: #111111; --card-ink: #f6f6f6; }
+html[data-ui="graphit"] .card { --card-bg: #2d2d2b; --card-ink: #eeece7; }
+html[data-ui="graphit"] .card[data-venue="Bogen F"] { --card-bg: #ff5a1f; --card-ink: #171716; }
+html[data-ui="graphit"] .card[data-venue="cave12"] { --card-bg: #eeece7; --card-ink: #171716; }
+
+/* Entry animation (on first load / filter change) */
+.tile.is-entering .media {
+  animation: tile-in 0.6s var(--ease-out) both;
+  animation-delay: var(--d, 0ms);
+}
+@keyframes tile-in {
+  from { opacity: 0; transform: translateY(18px) scale(0.96); }
+}
+
+/* ==========================================================================
+   Chrome
+   ========================================================================== */
+.topbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  display: flex;
+  justify-content: center;
+  padding: 16px 20px;
+  pointer-events: none;
+  z-index: 10;
+}
+
+/* ---------- the island: logo · filters · account ---------- */
+.island {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  height: var(--bar-h);
+  padding: 5px;
+  border-radius: var(--radius-pill);
+  background: var(--chrome-bg);
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--shadow-float);
+  pointer-events: auto;
+  max-width: calc(100vw - 24px);
+}
+.island-sep { flex: none; width: 1px; height: 22px; margin: 0 5px; background: var(--line); }
+
+.wordmark {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 100%;
+  padding: 0 16px 0 15px;
+  border-radius: var(--radius-pill);
+  color: var(--ink);
+  text-decoration: none;
+}
+/* the uftakt logo (assets/brand/uftakt.svg), drawn in the ink colour of the look */
+.wordmark-logo {
+  display: block;
+  height: 28px;
+  aspect-ratio: 275.447 / 126.736;
+  /* the raised T sticks out above the letters: centre the letters, not the box
+     (their middle sits 8.6% of the height below the box's) */
+  transform: translateY(-8.6%);
+  background: currentColor;
+  -webkit-mask: url("/brand/uftakt.svg") center / contain no-repeat;
+  mask: url("/brand/uftakt.svg") center / contain no-repeat;
+}
+
+.filters { display: flex; align-items: center; gap: 2px; height: 100%; }
+
+/* selector button */
+.sel-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  flex: none;
+  height: 100%;
+  padding: 0 14px 0 17px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: transparent;
+  font-size: 15px;
+  color: var(--ink);
+  white-space: nowrap;
+  transition: background 0.15s, color 0.15s;
+}
+.sel-btn:hover, .sel-btn.is-open { background: var(--hover); }
+.sel-btn.is-set { background: var(--ink); color: var(--on-ink); }
+.sel-chev { opacity: 0.55; transition: transform 0.2s var(--ease-out); }
+.sel-ico, .sel-short, .sel-badge { display: none; }
+.sel-ico { flex: none; fill: none; stroke: currentColor; stroke-width: 1.6; stroke-linecap: round; stroke-linejoin: round; }
+.sel-btn.is-open .sel-chev { transform: rotate(180deg); }
+
+/* account */
+.me {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+  height: 100%;
+  padding: 0 19px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 15px;
+  font-weight: 500;
+  text-decoration: none;
+}
+.me-person { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; }
+.me--avatar {
+  justify-content: center;
+  aspect-ratio: 1;
+  padding: 0;
+  font-weight: 700;
+  letter-spacing: -0.02em;
+}
+
+/* ---------- dropdown panel ---------- */
+.sel-pop {
+  position: fixed;
+  z-index: 11;
+  max-height: min(440px, calc(100vh - 100px));
+  display: flex;
+  flex-direction: column;
+  padding: 7px;
+  border-radius: 20px;
+  background: var(--surface);
+  box-shadow: var(--shadow-pop);
+  transform-origin: top center;
+}
+.pop-list { overflow-y: auto; scrollbar-width: thin; }
+.pop-head { display: none; padding: 10px 14px 6px; font-size: 13px; font-weight: 600; color: var(--muted); }
+.opt {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 50px;
+  padding: 7px 11px;
+  border: 0;
+  border-radius: 13px;
+  background: none;
+  text-align: left;
+}
+.opt:hover { background: var(--hover-soft); }
+.opt-text { flex: 1; min-width: 0; }
+.opt-text b { display: block; font-weight: 500; font-size: 15.5px; }
+.opt-text small { display: block; font-size: 13px; color: var(--muted); }
+.opt-count { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.opt-check {
+  display: grid;
+  place-items: center;
+  width: 22px;
+  height: 22px;
+  flex: none;
+  border: 1.5px solid var(--check-line);
+  border-radius: 6px;
+  font-size: 12px;
+  color: var(--on-ink);
+}
+.opt.is-on .opt-check { background: var(--ink); border-color: var(--ink); }
+.pop-list[aria-multiselectable="false"] .opt-check { border-radius: 50%; }   /* single choice → radio look */
+.opt-logo { width: 36px; height: 36px; flex: none; border: 1px solid var(--line); }
+.pop-reset {
+  margin-top: 4px;
+  height: 44px;
+  border: 0;
+  border-top: 1px solid var(--line);
+  background: none;
+  font-size: 14.5px;
+  color: var(--muted);
+}
+.pop-reset:hover { color: var(--ink); }
+
+
+/* ==========================================================================
+   Focus mode — hero: picture + info sheet as one square
+   ========================================================================== */
+.world--ghost {
+  pointer-events: none;
+  transition: opacity 0.38s ease;
+}
+.world--ghost.is-gone { opacity: 0; }
+
+/* while the canvas glides to a clicked tile, everything else fades away */
+.world.is-leaving .tile:not(.is-target) {
+  opacity: 0;
+  transition: opacity 0.45s ease 0.08s;
+}
+.world.is-leaving .tile { pointer-events: none; }
+
+.tile.is-focus { contain: none; z-index: 2; cursor: default; }
+.tile.is-focus .media::after, .tile.is-focus .cap { display: none; }   /* no hover veil on the open concert */
+/* hero: picture + info sheet, one square. --S = the square's side (set by app.js);
+   the sheet's sizes follow it, so big and small heroes keep their proportions.
+   While the picture grows (.is-growing, app.js) the square has no shadow — it
+   would outline the empty square around the small picture; it fades in with the
+   info sheet once the picture has its size. */
+.hero {
+  position: relative;
+  display: grid;
+  width: 100%;
+  height: 100%;
+  border-radius: var(--radius-tile);
+}
+.hero::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  box-shadow: var(--shadow-hero);
+  pointer-events: none;
+  transition: opacity 0.3s ease;
+}
+.hero.is-growing::before { opacity: 0; transition: none; }
+.hero-media { position: relative; min-width: 0; min-height: 0; transform-origin: 0 0; }
+.hero-media .media { position: absolute; inset: 0; height: 100%; border-radius: inherit; }
+.hero-media .media img { opacity: 1; transition: none; } /* already cached from the clicked tile */
+.hero--below .hero-media .media img { object-position: 50% 20%; }   /* cropped top and bottom: keep the heads */
+
+/* Info sheet — sizes follow the hero square (--S). It never scrolls: the head,
+   then the text cut to the lines that fit (app.js backRO), then "Read more". */
+.back {
+  --pad: clamp(14px, calc(var(--S) * 0.034), 36px);
+  --hdr: clamp(30px, calc(var(--S) * 0.056), 60px);       /* logo + tickets button */
+  --txt: clamp(12px, calc(var(--S) * 0.02), 19px);        /* pills + text */
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  padding: var(--pad);
+  overflow: hidden;
+  background: var(--surface);
+  color: var(--ink);
+}
+.back-top { flex: none; padding-bottom: calc(var(--pad) * 0.8); }
+.back-text { flex: 0 1 auto; min-height: 0; overflow: hidden; }   /* shrinks to the room left; short texts keep "Read more" right below */
+.back-foot {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: calc(var(--txt) * 0.8);
+  margin-top: auto;                         /* pinned to the bottom of the sheet */
+  padding-top: calc(var(--pad) * 0.9);
+}
+/* "Read more ↗" right after the "…" of a cut text: small and quiet, it shouldn't
+   compete with the Tickets button */
+.back-more {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.25em;
+  font-size: 0.86em;
+  font-weight: 500;
+  color: var(--muted);
+  white-space: nowrap;
+  text-decoration: underline;
+  text-underline-offset: 0.2em;
+  text-decoration-thickness: 1px;
+}
+.back-more:hover { color: var(--ink); }
+.back-act { display: flex; align-items: center; gap: calc(var(--txt) * 0.5); margin-left: auto; }
+/* the arrow from Sign In / Sign Up, pointing out of the page; nudges on hover */
+.ext-arrow {
+  width: 1em;
+  height: 1em;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  transform: rotate(45deg);
+  transition: transform 0.35s var(--ease-out);
+}
+.back-more .ext-arrow { width: 0.9em; height: 0.9em; }
+:is(.back-more, .back-cta):hover .ext-arrow { transform: rotate(45deg) translateY(-2px); }
+.back-more:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+.back-head {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: calc(var(--txt) * 0.6) calc(var(--txt) * 0.8);
+}
+.back-logo { flex: none; width: var(--hdr); height: var(--hdr); border: 1px solid var(--line); }
+/* no logo in the venues table (yet): the venue's initials in the same square */
+.back-logo--initials, .opt-logo--initials {
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-weight: 700;
+  letter-spacing: -0.02em;
+  line-height: 1;
+}
+.back-logo--initials { font-size: calc(var(--hdr) * 0.36); }
+.opt-logo--initials { font-size: 13px; }
+.back-when {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: flex-end;
+  gap: inherit;
+  margin-left: auto;
+}
+/* narrow sheets (beside a portrait picture, phones — .hero--narrow): the head stays one row */
+.hero--narrow .back-head, .hero--narrow .back-when { flex-wrap: nowrap; }
+.pill {
+  display: inline-flex;
+  align-items: center;
+  height: calc(var(--txt) * 1.75);
+  padding: 0 calc(var(--txt) * 0.7);
+  border-radius: var(--radius-pill);
+  background: var(--pill);
+  font-size: var(--txt);
+  line-height: 1;
+  white-space: nowrap;
+}
+.pill--alert { background: var(--ink); color: var(--on-ink); }
+/* genre: rectangular instead of round — unlike the pills for city, date and time */
+.pill--genre { border-radius: 0; }
+.back-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+  height: var(--hdr);
+  padding: 0 calc(var(--hdr) * 0.26);
+  background: var(--ink);
+  color: var(--on-ink);
+  text-decoration: none;
+  font-size: calc(var(--hdr) * 0.48);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+}
+/* heart next to Tickets: saves the concert to the profile */
+.back-like {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: var(--hdr);
+  height: var(--hdr);
+  padding: 0;
+  border: 0;
+  background: var(--ink);
+  color: var(--on-ink);
+  cursor: pointer;
+}
+.back-like svg {
+  width: 56%;
+  height: 56%;
+  overflow: visible;
+  fill: none;                              /* not saved: outline */
+  stroke: currentColor;
+  stroke-width: 2.2;
+  stroke-linejoin: round;
+  transition: fill 0.2s ease, transform 0.35s var(--ease-out);
+}
+.back-like.is-saved svg { fill: currentColor; }   /* saved: filled */
+/* hover: the heart grows a little (like the arrow on Tickets nudges out) */
+@media (hover: hover) {
+  .back-like:hover svg { transform: scale(1.18); }
+}
+.back-like.is-pop svg { animation: like-pop 0.45s var(--ease-out); }
+@keyframes like-pop {
+  35% { transform: scale(1.3); }
+}
+.back-cta:focus-visible,
+.back-like:focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
+
+.back-title {
+  margin: calc(var(--pad) * 0.6) 0 0;
+  font-family: var(--font-display);
+  font-size: clamp(22px, calc(var(--S) * 0.058), 56px);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  font-weight: 700;
+  overflow-wrap: anywhere;
+}
+.back-title--long { font-size: clamp(19px, calc(var(--S) * 0.044), 44px); }   /* titles over 45 characters */
+.back-tags { display: flex; flex-wrap: wrap; gap: calc(var(--txt) * 0.5); margin-top: calc(var(--pad) * 0.75); }
+.back-desc {
+  margin: 0;
+  font-size: var(--txt);
+  line-height: 1.47;
+  text-align: justify;
+  hyphens: auto;                 /* the texts are German (lang="de"): no wide gaps in justified lines */
+  -webkit-hyphens: auto;
+}
+.back-desc em { color: var(--muted); }
+/* phones: the sheet is two columns wide — fixed sizes (in canvas units) */
+@media (max-width: 760px) {
+  .back { --pad: 21px; --hdr: 40px; --txt: 17px; }   /* canvas units — shown at ~0.76 */
+  .back-title { font-size: 32px; }
+  .back-title--long { font-size: 25px; }
+}
+
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+@media (max-width: 760px) {
+  /* Phones: everything at the bottom, above the iPhone home bar (safe-area inset):
+       the filter island, and right beside it the account as a round island
+       (signed out: a person icon, signed in: the avatar letter) — no logo.
+         Venues  Cities  Genres  When   (●)
+     The selectors show short words; a set filter turns dark and shows how many
+     are chosen (date: the chosen range), the open menu names what it filters
+     (.pop-head) and opens upwards. */
+  .topbar { inset: auto 0 0 0; padding: 10px 10px calc(12px + env(safe-area-inset-bottom, 0px)); }
+  .island {
+    --bar-h: 56px;
+    justify-content: center;
+    gap: 8px;
+    width: 100%;
+    max-width: none;
+    height: var(--bar-h);
+    padding: 0;
+    border-radius: 0;
+    background: none;
+    box-shadow: none;
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+    pointer-events: none;
+  }
+  .wordmark, .island-sep { display: none; }
+  .filters,
+  .me::before {
+    border-radius: var(--radius-pill);
+    background: var(--chrome-bg);
+    backdrop-filter: blur(16px) saturate(1.4);
+    -webkit-backdrop-filter: blur(16px) saturate(1.4);
+    box-shadow: var(--shadow-float);
+  }
+  .filters { min-width: 0; height: 100%; padding: 5px; gap: 2px; pointer-events: auto; }
+  .filters { max-width: calc(100vw - 20px - var(--bar-h) - 8px); }
+  .sel-btn .sel-chev { display: none; }   /* the menus open upwards: no arrow, a bit more room */
+  /* the account: a dark circle in its own round island, as high as the filters */
+  .me {
+    position: relative;
+    width: calc(var(--bar-h) - 10px);
+    height: calc(var(--bar-h) - 10px);
+    margin: 5px;
+    padding: 0;
+    justify-content: center;
+    pointer-events: auto;
+  }
+  .me::before { content: ""; position: absolute; inset: -5px; z-index: -1; border-radius: 50%; }
+  .me-label { display: none; }
+  .me-person { display: block; }
+  .sel-btn { flex: none; gap: 5px; padding: 0 10px 0 12px; font-size: 14.5px; }
+  .sel-btn[data-sel="when"] { flex-shrink: 1; min-width: 0; }   /* short of room only the date gives way: "Next mo…" */
+  .sel-short { min-width: 0; overflow: hidden; text-overflow: ellipsis; }   /* very narrow phones, many filters: "Next mo…" */
+  .sel-badge { flex: none; }
+  .sel-label { display: none; }
+  .sel-btn .sel-chev { flex: none; }
+  .sel-short { display: block; }
+  .sel-badge {
+    display: block;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 5px;
+    border-radius: 9px;
+    background: var(--on-ink);
+    color: var(--ink);
+    font-size: 11px;
+    font-weight: 600;
+    line-height: 18px;
+    font-style: normal;
+    text-align: center;
+  }
+  .pop-head { display: block; }
+}
+
+/* very narrow phones (≈320px): the four selectors a touch smaller, so "When" still fits */
+@media (max-width: 345px) {
+  .sel-btn { gap: 4px; padding: 0 8px 0 10px; font-size: 13.5px; }
+}
+
+/* ---------- toast: short message at the bottom ("Saved to your profile.") ---------- */
+.toast {
+  position: fixed;
+  left: 50%;
+  bottom: 24px;
+  z-index: 50;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  width: max-content;              /* left: 50% would otherwise squeeze it to half the screen */
+  max-width: calc(100vw - 32px);
+  padding: 8px 8px 8px 21px;
+  min-height: 52px;
+  border-radius: var(--radius-pill);
+  background: var(--ink);
+  color: var(--on-ink);
+  font-size: 15.5px;
+  box-shadow: var(--shadow-float);
+  opacity: 0;
+  transform: translate(-50%, 12px);
+  transition: opacity 0.25s ease, transform 0.35s var(--ease-out);
+  pointer-events: none;
+}
+/* phones: the logo/account island sits at the bottom (56px + 12px gap) → the toast goes above it */
+@media (max-width: 760px) {
+  .toast { bottom: calc(12px + 56px + 12px + env(safe-area-inset-bottom, 0px)); }
+}
+.toast.is-on { opacity: 1; transform: translate(-50%, 0); pointer-events: auto; }
+.toast span { padding-right: 11px; }
+.toast a {
+  display: inline-flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 16px;
+  border-radius: var(--radius-pill);
+  background: var(--on-ink);
+  color: var(--ink);
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+}
