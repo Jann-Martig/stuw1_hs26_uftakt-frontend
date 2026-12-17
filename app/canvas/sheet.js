@@ -22,9 +22,12 @@ export const pad2 = (n) => String(n).padStart(2, '0')
 // Without cap (the picture half of an opened concert) a concert without a picture
 // is just the venue's colour — everything else is on the info sheet beside it.
 // The venue's colour: styles.css, .card[data-venue].
+// the status values the scraper writes (music_events.status) and how they read on a tile / the sheet
+const STATUS_LABELS = { cancelled: 'Cancelled', postponed: 'Postponed', 'sold out': 'Sold out' }
+const statusLabel = (e) => STATUS_LABELS[e.status] || ''
+
 export function mediaHTML(e, useImg = e.useImg, fit = !e.ratio, cap = false) {
-  const flag = e.status === 'cancelled' ? '<span class="flag">Cancelled</span>'
-    : e.status === 'postponed' ? '<span class="flag">Postponed</span>' : ''
+  const flag = statusLabel(e) ? `<span class="flag">${statusLabel(e)}</span>` : ''
   const date = `<span class="cap-date">${pad2(e.day)}.${pad2(e.month + 1)}</span>`
   if (useImg && e.img) {
     const src = esc(e.img)
@@ -68,8 +71,7 @@ function logoHTML(e) {
 export const ARROW = '<svg class="ext-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4 9l6-6 6 6"/></svg>'
 export function backHTML(e, saved) {
   const tags = []
-  if (e.status === 'cancelled') tags.push('<span class="pill pill--alert">Cancelled</span>')
-  if (e.status === 'postponed') tags.push('<span class="pill pill--alert">Postponed</span>')
+  if (statusLabel(e)) tags.push(`<span class="pill pill--alert">${statusLabel(e)}</span>`)
   if (e.genres.length) tags.push(...e.genres.map(genrePill))
   else tags.push(genrePill('Concert'))
   // the sheet never scrolls. Top: venue, city, date, time · title · tags; bottom:
