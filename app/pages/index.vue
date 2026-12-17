@@ -4,7 +4,11 @@ const events = ref([])
 const error = ref(null)
 
 async function getEvents() {
-  const { data, error: fetchError } = await supabase.from('music_events').select()
+  // venues (name, city, logo) together with the events, so the canvas has them from the start
+  const [{ data, error: fetchError }] = await Promise.all([
+    supabase.from('music_events').select().eq('is_active', true),
+    loadVenues(supabase),
+  ])
 
   if (fetchError) {
     error.value = fetchError

@@ -1,0 +1,598 @@
+/* ==========================================================================
+   uftakt — secondary pages (login / register, account)
+   Tokens mirror styles.css so both look like one product. They apply to the
+   pages only (<body class="page">), the canvas keeps the ones from styles.css.
+   ========================================================================== */
+body.page {
+  --bg: #f3f2ef;
+  --surface: #ffffff;
+  --ink: #2c2c2c;
+  --muted: #8b8984;
+  --line: rgba(17, 17, 16, 0.1);
+  --placeholder: #e4e2dd;
+
+  --radius-tile: 0;          /* images stay square, like on the canvas */
+  --radius-field: 12px;
+  --radius-pill: 999px;
+
+  --font: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-display: "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+
+  --on-ink: #fff;                       /* text on ink-coloured buttons */
+  --ink-strong: #000;                   /* primary button hover */
+  --hover: rgba(17, 17, 16, 0.06);
+  --line-strong: rgba(17, 17, 16, 0.25);
+  --track: rgba(17, 17, 16, 0.15);      /* switch, off */
+  --check-bg: rgba(255, 255, 255, 0.9);
+}
+
+/* Graphit — the dark UI: <html data-ui="graphit">, set by theme.js (account setting or device) */
+html[data-ui="graphit"] body.page {
+  --bg: #171716;
+  --surface: #2d2d2b;
+  --ink: #eeece7;
+  --on-ink: #171716;
+  --ink-strong: #fff;
+  --muted: #8f8d87;
+  --line: rgba(255, 255, 255, 0.12);
+  --line-strong: rgba(255, 255, 255, 0.3);
+  --placeholder: #242423;
+  --hover: rgba(255, 255, 255, 0.08);
+  --track: rgba(255, 255, 255, 0.2);
+  --check-bg: rgba(45, 45, 43, 0.9);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.3), 0 8px 24px rgba(0, 0, 0, 0.35);
+}
+/* Hell — the clean light UI: <html data-ui="hell">, set by theme.js */
+html[data-ui="hell"] body.page {
+  --bg: #f6f6f6;
+  --surface: #ffffff;
+  --ink: #111111;
+  --on-ink: #ffffff;
+  --ink-strong: #000;
+  --muted: #8c8c8c;
+  --line: rgba(0, 0, 0, 0.09);
+  --line-strong: rgba(0, 0, 0, 0.22);
+  --placeholder: #ebebeb;
+  --hover: rgba(0, 0, 0, 0.05);
+  --track: rgba(0, 0, 0, 0.14);
+  --check-bg: rgba(255, 255, 255, 0.92);
+  --shadow-float: 0 1px 2px rgba(0, 0, 0, 0.04), 0 8px 24px rgba(0, 0, 0, 0.06);
+}
+
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body.page {
+  background: var(--bg);
+  color: var(--ink);
+  font: 14px/1.45 var(--font);
+  -webkit-font-smoothing: antialiased;
+}
+button, input, select { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:where(body.page) a { color: inherit; }   /* as weak as the design's "a { … }": .back-cta & co. keep their colour */
+/* styles.css is loaded on every page (the concert sheet): its canvas page rules
+   (fixed height, no scrolling) don't apply here */
+html:has(body.page), body.page { height: auto; overflow: visible; overscroll-behavior: auto; }
+[hidden] { display: none !important; }
+
+/* ---------- shared bits ---------- */
+.btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  height: 48px;
+  padding: 0 22px;
+  border: 1px solid transparent;
+  border-radius: var(--radius-pill);
+  background: none;
+  font-weight: 500;
+  text-decoration: none;
+  white-space: nowrap;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
+}
+.btn--primary { background: var(--ink); color: var(--on-ink); }
+.btn--primary:hover { background: var(--ink-strong); }
+.btn--ghost { background: var(--surface); border-color: var(--line); }
+.btn--ghost:hover { border-color: var(--line-strong); }
+.btn--sm { height: 36px; padding: 0 14px; font-size: 13px; }
+.btn--block { width: 100%; }
+.btn--danger { color: #c4321b; }
+
+.chip {
+  height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--radius-pill);
+  background: var(--surface);
+  font-size: 13px;
+  transition: background 0.15s, color 0.15s, border-color 0.15s;
+}
+.chip.is-active { background: var(--ink); border-color: var(--ink); color: var(--on-ink); }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+
+.seg {
+  display: inline-flex;
+  padding: 4px;
+  border-radius: var(--radius-pill);
+  background: var(--hover);
+}
+.seg button {
+  height: 32px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: none;
+  font-size: 13px;
+  color: var(--muted);
+}
+.seg button.is-active { background: var(--surface); color: var(--ink); box-shadow: 0 1px 3px rgba(0, 0, 0, 0.08); }
+
+.switch { position: relative; display: inline-block; width: 44px; height: 26px; flex: none; }
+.switch input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.switch span {
+  position: absolute;
+  inset: 0;
+  border-radius: var(--radius-pill);
+  background: var(--track);
+  transition: background 0.2s;
+  pointer-events: none;
+}
+.switch span::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 20px;
+  height: 20px;
+  border-radius: 50%;
+  background: #fff;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.2);
+  transition: transform 0.2s var(--ease-out);
+}
+.switch input:checked + span { background: var(--ink); }
+.switch input:checked + span::after { transform: translateX(18px); }
+
+/* Venue "tile": square picture (or colour block) + name */
+
+/* ==========================================================================
+   Login / register — a grey card on a quiet canvas of grey tiles (user's mockup)
+   All colours come from a grey palette: the light default below, Graphit when <html data-ui="graphit">.
+   ========================================================================== */
+.auth {
+  /* palette "original" — the first mockup greys */
+  --auth-bg: #f3f2ef;
+  --auth-tile: #ebebe8;
+  --auth-tile-2: #e9e8e6;
+  --auth-tile-3: #e6e6e4;
+  --auth-tile-4: #eeedeb;
+  --auth-tile-5: #f0efed;
+  --auth-card: #d9d9d9;
+  --auth-rim: rgba(255, 255, 255, 0.85);      /* sheen on the card's edge (top left) */
+  --auth-rim-soft: rgba(255, 255, 255, 0.25); /* … its faint return (bottom right) */
+  --auth-field: #f3f2ef;
+  --auth-ink: #2c2c2c;              /* text on the card */
+  --auth-strong: #2c2c2c;           /* main button, active tab */
+  --auth-on-strong: #fff;
+  --auth-strong-hover: #000;
+  --auth-shadow:
+    0 1px 2px rgba(0, 0, 0, 0.03),
+    0 10px 24px -10px rgba(0, 0, 0, 0.08),
+    0 32px 80px -24px rgba(0, 0, 0, 0.14);
+  --auth-pad: 75px;
+  background: var(--auth-bg);
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 28px 16px;
+  overflow: hidden;
+  transition: background-color 0.4s;
+}
+
+/* graphite — dark greys, the posters light up out of the dark (follows <html data-ui="graphit">) */
+html[data-ui="graphit"] :is(.auth, .accv) {
+  --auth-bg: #171716;
+  --auth-tile: #222221;
+  --auth-tile-2: #262624;
+  --auth-tile-3: #1e1e1d;
+  --auth-tile-4: #2a2a28;
+  --auth-tile-5: #242423;
+  --auth-card: #2d2d2b;
+  --auth-rim: rgba(255, 255, 255, 0.32);
+  --auth-rim-soft: rgba(255, 255, 255, 0.08);
+  --auth-field: #3a3a37;
+  --auth-ink: #eeece7;
+  --auth-strong: #eeece7;
+  --auth-on-strong: #171716;
+  --auth-strong-hover: #fff;
+  --auth-shadow: 0 1px 2px rgba(0, 0, 0, 0.3), 0 30px 80px -24px rgba(0, 0, 0, 0.7);
+}
+/* clean light — white card on neutral light-grey tiles (follows <html data-ui="hell">) */
+html[data-ui="hell"] :is(.auth, .accv) {
+  --auth-bg: #f3f3f3;
+  --auth-tile: #e8e8e8;
+  --auth-tile-2: #e5e5e5;
+  --auth-tile-3: #ebebeb;
+  --auth-tile-4: #e2e2e2;
+  --auth-tile-5: #eaeaea;
+  --auth-card: #ffffff;
+  --auth-rim: rgba(0, 0, 0, 0.1);
+  --auth-rim-soft: rgba(0, 0, 0, 0.03);
+  --auth-field: #f3f3f3;
+  --auth-ink: #111111;
+  --auth-strong: #111111;
+  --auth-on-strong: #ffffff;
+  --auth-strong-hover: #000;
+  --auth-shadow: 0 1px 2px rgba(0, 0, 0, 0.04), 0 24px 60px -24px rgba(0, 0, 0, 0.18);
+}
+/* The card stands out like the hero on the canvas: the tiles behind it go out
+   of focus (blur) while the card lifts off with a soft, wide shadow. */
+.auth-bg {
+  position: absolute;
+  inset: 0;
+  filter: blur(var(--auth-blur, 3px));
+  animation: auth-bg-in 0.7s var(--ease-out) both;
+}
+.auth-bg i { position: absolute; overflow: hidden; background: var(--auth-tile); transition: background-color 0.4s; }
+/* hover: the concert poster under the grey tile slowly shows through — and slowly goes again */
+.auth-bg b {
+  position: absolute;
+  inset: 0;
+  background: center / cover no-repeat;
+  opacity: 0;
+  transition: opacity 1.4s var(--ease-out);
+}
+@media (hover: hover) {
+  .auth-bg i:hover b { opacity: 1; transition-duration: 1.1s; }
+}
+/* touch: no hover — tiles light up on their own (pages.js flashAuthPosters) */
+.auth-bg i.is-flash b { opacity: 1; transition-duration: 1.1s; }
+@keyframes auth-bg-in { from { filter: blur(0); } }
+
+.auth-card {
+  position: relative;
+  width: min(570px, 100%);
+  padding: var(--auth-pad) var(--auth-pad) calc(var(--auth-pad) - 3px);
+  background: var(--auth-card);
+  color: var(--auth-ink);
+  box-shadow: var(--auth-shadow);
+  transition: background-color 0.4s, color 0.4s;
+  animation: auth-card-in 0.7s var(--ease-out) both;
+}
+/* Glossy edge: only the 1px rim catches the light — strongest at the top left,
+   fading along the sides, a faint glint again at the bottom right. Drawn as a
+   gradient ring (the mask cuts the inside away), the card itself stays as it is. */
+.auth-card::before,
+.accv-card::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  background: linear-gradient(135deg,
+    var(--auth-rim) 0%,
+    transparent 38%,
+    transparent 70%,
+    var(--auth-rim-soft) 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask: linear-gradient(#000 0 0) content-box exclude, linear-gradient(#000 0 0);
+  pointer-events: none;
+}
+@keyframes auth-card-in {
+  from { opacity: 0; transform: translateY(14px) scale(0.985); box-shadow: 0 0 0 rgba(0, 0, 0, 0); }
+}
+@media (prefers-reduced-motion: reduce) {
+  .auth-bg, .auth-card { animation: none; }
+}
+
+.auth-tabs {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: 1fr 1fr;
+  padding: 4px;
+  border-radius: 999px;
+  background: var(--auth-field);
+}
+/* the active side: one pill that slides between Sign In and Sign Up */
+.auth-tabs::before {
+  content: "";
+  position: absolute;
+  top: 4px;
+  bottom: 4px;
+  left: 4px;
+  width: calc(50% - 4px);
+  border-radius: 999px;
+  background: var(--auth-strong);
+  transition: transform 0.35s var(--ease-out);
+}
+.auth[data-mode="register"] .auth-tabs::before { transform: translateX(100%); }
+.auth-tabs button {
+  position: relative;
+  height: 36px;
+  padding: 0 18px;
+  border: 0;
+  border-radius: 999px;
+  background: none;
+  color: var(--auth-ink);
+  font-size: 14px;
+  font-weight: 500;
+  transition: color 0.25s;
+}
+.auth-tabs button:not(.is-active):hover { opacity: 0.7; }
+.auth-tabs button.is-active { color: var(--auth-on-strong); cursor: default; }
+
+.auth-title {
+  margin: 31px 0 0;
+  font: 700 48px/1 var(--font-display);
+  letter-spacing: -0.017em;
+}
+
+.auth-form { display: grid; margin-top: 36px; }
+.auth-field + .auth-field { margin-top: 25px; }
+.auth-label { display: block; margin-bottom: 6px; font-size: 12px; font-weight: 500; line-height: 14px; color: color-mix(in srgb, var(--auth-ink) 75%, transparent); }
+.auth-input {
+  display: block;
+  width: 100%;
+  height: 50px;
+  padding: 0 14px;
+  border: 0;
+  border-radius: 0;
+  background: var(--auth-field);
+  color: var(--auth-ink);
+  font-size: 16px;
+  outline: none;
+}
+.auth-input:focus-visible { box-shadow: inset 0 0 0 1.5px var(--auth-strong); }
+.auth-pw { display: grid; grid-template-columns: 1fr 50px; gap: 10px; }
+.auth-eye {
+  display: grid;
+  place-items: center;
+  height: 50px;
+  padding: 0;
+  border: 0;
+  border-radius: 50%;
+  background: var(--auth-field);
+  color: var(--auth-ink);
+}
+.auth-eye svg { width: 26px; height: 18px; overflow: visible; }
+.auth-eye .eye { fill: currentColor; }
+.auth-eye .eye-slash { fill: none; stroke: currentColor; stroke-width: 2.2; stroke-linecap: round; opacity: 0; }
+.auth-eye .eye-slash--gap { stroke: var(--auth-field); stroke-width: 6; }
+.auth-eye.is-on .eye-slash { opacity: 1; }
+
+.auth-btn {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  height: 73px;
+  margin-top: 25px;
+  border: 0;
+  border-radius: 0;
+  background: var(--auth-strong);
+  color: var(--auth-on-strong);
+  font-size: 22px;
+  font-weight: 500;
+  letter-spacing: 0.01em;
+  text-decoration: none;
+}
+.auth-btn { gap: 12px; transition: background 0.2s, transform 0.2s var(--ease-out); }
+/* arrow: up on Sign Up (and the sign-up step after it), sideways on Sign In —
+   switching tabs turns it; on hover it nudges in its direction */
+.auth-arrow {
+  width: 22px;
+  height: 22px;
+  flex: none;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: square;
+  transition: transform 0.35s var(--ease-out);
+}
+.auth[data-mode="login"] #authSubmit .auth-arrow { transform: rotate(90deg); }
+.auth[data-mode="login"] #authSubmit:hover .auth-arrow { transform: rotate(90deg) translateY(-3px); }
+.auth[data-mode="register"] #authSubmit:hover .auth-arrow,
+.auth-btn--up:hover .auth-arrow { transform: translateY(-3px); }
+.auth-btn:hover { background: var(--auth-strong-hover); }
+.auth-btn:active { transform: scale(0.985); }
+.auth-tabs button:focus-visible,
+.auth-eye:focus-visible,
+.auth-fine a:focus-visible { outline: 2px solid var(--auth-strong); outline-offset: 3px; border-radius: 999px; }
+.auth-btn:focus-visible { outline: 2px solid var(--auth-strong); outline-offset: 3px; }
+
+.auth-fine {
+  margin: 18px auto 0;
+  max-width: 34ch;
+  min-height: 3em;                /* = 2 lines: Sign In and Sign Up keep the same card height */
+  font-size: 12.5px;
+  font-weight: 400;
+  line-height: 1.5;
+  text-align: center;
+  color: color-mix(in srgb, var(--auth-ink) 55%, transparent);
+  text-wrap: balance;
+}
+.auth-fine a {
+  color: var(--auth-ink);
+  text-decoration: underline;
+  text-decoration-color: color-mix(in srgb, var(--auth-ink) 30%, transparent);
+  text-underline-offset: 3px;
+  transition: text-decoration-color 0.2s;
+}
+.auth-fine a:hover { text-decoration-color: currentColor; }
+.auth-fine--link a { color: inherit; text-decoration-color: transparent; }   /* "Forgot password?": quiet until hovered */
+.auth-fine--link a:hover { color: var(--auth-ink); text-decoration-color: currentColor; }
+.auth[data-mode="login"] .only-register,
+.auth[data-mode="register"] .only-login { display: none; }
+
+/* messages from Supabase (wrong password, check your inbox …), below the fields */
+.auth-msg {
+  margin: 18px 0 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: color-mix(in srgb, var(--auth-ink) 75%, transparent);
+}
+.auth-msg--error { color: #c4321b; }
+html[data-ui="graphit"] .auth-msg--error { color: #f0684f; }
+.auth-msg--lead { margin-top: 24px; font-size: 16px; }
+/* the confirmation card: no tabs above the title, a button back to the canvas */
+.auth-title--first { margin-top: 0; }
+.auth-btn--back { margin-top: 36px; }
+.auth-btn--back .auth-arrow { transform: rotate(-90deg); }
+.auth-btn:disabled { cursor: default; }
+
+
+/* ==========================================================================
+   Account (shared bits: favorites, settings rows)
+   ========================================================================== */
+/* Favorites: every saved concert as on the canvas — picture + info sheet (sheet.js,
+   styles in styles.css), laid out at canvas size and scaled down as a whole (pages.js) */
+/* no card: the concerts sit right in the grid, one below the other, the canvas gap
+   between them (--fav-gap, set by pages.js); the first starts where an opened
+   concert starts on the canvas (below the island + 14px; phones + 10px) */
+.accv-layer--fav { justify-content: center; }
+/* settings: the same square (pages.js sets its size), placed like the first favorite */
+#panel-settings { justify-content: center; align-items: flex-start; }
+#panel-settings .accv-card { flex: none; }
+#panel-settings .accv-body { padding: 44px 48px; }
+.fav-list { flex: none; display: flex; flex-direction: column; align-items: center; gap: var(--fav-gap, 22px); }
+.fav-list.saved-row--empty { display: block; padding: 28px 30px; background: var(--auth-card); color: var(--auth-ink); box-shadow: var(--auth-shadow); }
+.visually-hidden { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.fav { position: relative; flex: none; }
+.fav.is-past { opacity: 0.45; }
+.fav-hero { position: absolute; left: 0; top: 0; transform-origin: 0 0; }
+.saved-row--empty { display: block; }
+.saved-empty { margin: 0; color: var(--muted); }
+
+.rows { border-top: 1px solid var(--line); }
+.row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 24px;
+  padding: 18px 0;
+  border-bottom: 1px solid var(--line);
+}
+.row-label b { display: block; font-weight: 500; }
+.row-label span { font-size: 12px; color: var(--muted); }
+.row--stack { flex-direction: column; align-items: flex-start; gap: 12px; }
+/* settings: "Change" opens the fields of a row below its label (the login card's fields) */
+.row.is-open { flex-wrap: wrap; row-gap: 14px; }
+.row-form { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
+.row-form .auth-input { flex: 1 1 180px; width: auto; height: 44px; font-size: 15px; }
+.row-form .auth-input::placeholder { color: color-mix(in srgb, var(--auth-ink) 45%, transparent); }
+.row-form .btn { height: 44px; }
+
+/* ==========================================================================
+   Small screens
+   ========================================================================== */
+@media (max-width: 600px) {
+  .auth { --auth-pad: 24px; padding: 16px; }
+  .auth-title { font-size: 40px; }
+}
+
+/* appearance switch while signed out: visible, but the device decides */
+.seg.is-disabled { opacity: 0.45; }
+.seg.is-disabled button { cursor: not-allowed; }
+
+
+/* ==========================================================================
+   Account — a quiet canvas
+   One big card (Favorites or Settings) over an empty grey masonry grid in the
+   login's palette — square like the login card, with the same glossy rim.
+   A tall card makes the whole page scroll; the tiles run down the page with it.
+   ========================================================================== */
+.accv { background: var(--auth-bg); min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+
+.accv-bg { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; filter: blur(var(--auth-blur, 3px)); }   /* as on the login */
+.accv-bg > i { position: absolute; background: var(--auth-tile); transition: background-color 0.4s; }
+.accv-bg > i.is-entering { animation: accv-tile-in 0.6s var(--ease-out) both; animation-delay: var(--d, 0ms); }
+@keyframes accv-tile-in { from { opacity: 0; transform: translateY(18px) scale(0.96); } }
+
+/* switch on top, centred over the card; the card below takes ~85 % of the screen */
+.accv-page {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 84px 6vw 48px;          /* the content starts below the switch + 14px, like an opened concert */
+}
+/* the switch stays on top of everything while the page scrolls, built like the
+   canvas island: 16px from the top, 54px high, 5px inside, 15px text (phones:
+   10px from the top, 56px high, 14.5px — as the filter island there) */
+.accv-top {
+  position: fixed;
+  top: 16px;
+  left: 50%;
+  z-index: 30;
+  transform: translateX(-50%);
+  height: 54px;
+}
+.accv-switch {
+  height: 100%;
+  padding: 5px;
+  gap: 2px;
+  background: var(--chrome-bg, var(--auth-card));
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--shadow-float);
+}
+.accv-switch a { display: grid; place-items: center; height: 100%; padding: 0 17px; border-radius: var(--radius-pill); font-size: 15px; color: var(--muted); text-decoration: none; }
+.accv-switch a:hover { color: var(--auth-ink); }
+.accv-switch a.is-active { background: var(--auth-strong); color: var(--auth-on-strong); }
+/* back to the canvas: a circle as high as the island, just left of it (the island
+   itself stays in the middle); the arrow is the one from the buttons, pointing left */
+.accv-back {
+  position: absolute;
+  top: 0;
+  right: calc(100% + 8px);
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--chrome-bg, var(--auth-card));
+  backdrop-filter: blur(16px) saturate(1.4);
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  box-shadow: var(--shadow-float);
+  color: var(--auth-ink);
+  transition: background 0.15s;
+}
+.accv-back:hover { background: var(--auth-field); }
+.accv-back svg { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: square; transform: rotate(-90deg); transition: transform 0.35s var(--ease-out); }
+.accv-back:hover svg { transform: rotate(-90deg) translateY(-2px); }
+
+.accv-layer { display: flex; flex: 1; width: 100%; }
+.accv-card {
+  position: relative;
+  width: 100%;
+  min-height: calc(100vh - 118px);
+  min-height: calc(100dvh - 118px);
+  background: var(--auth-card);
+  color: var(--auth-ink);
+  box-shadow: var(--auth-shadow);
+}
+.accv-body { padding: 56px 64px; }
+#panel-settings .accv-body > * { max-width: 920px; margin-left: auto; margin-right: auto; }   /* rows stay readable */
+.accv-title { margin: 0; font: 700 44px/1 var(--font-display); letter-spacing: -0.04em; }
+.accv-lead { margin: 10px 0 24px; color: var(--muted); max-width: 52ch; }
+
+
+@media (max-width: 760px) {
+  .accv-page { padding: 76px 18px calc(30px + env(safe-area-inset-bottom, 0px)); }
+  .accv-top { top: 10px; height: 56px; }
+  .accv-back { width: 56px; }
+  .accv-switch a { padding: 0 14px; font-size: 14.5px; }
+  #panel-settings .accv-body { padding: 26px 22px; }
+    .accv-card { min-height: calc(100vh - 106px); min-height: calc(100dvh - 106px); }
+  .accv-body { padding: 26px 22px; }
+  .accv-title { font-size: 34px; padding-right: 44px; }
+  .accv .row { gap: 14px; padding: 16px 0; }
+}
+/* settings: 14px below the square, as on the canvas — no scrolling when it fits */
+.accv-page:has(#panel-settings:not([hidden])) { padding-bottom: 14px; }

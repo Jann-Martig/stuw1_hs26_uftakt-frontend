@@ -1,6 +1,8 @@
 <script setup>
-// Popover below a button of the island. Centred under the button,
-// 8 below the island, at least 12 from the screen edge.
+// The menu of a selector in the island (styles.css, .sel-pop).
+// Desktop: under its own button, 8 below the island, at least 12 from the screen edge.
+// Phones: the filter island sits at the bottom — every menu opens above it, centred
+// on the screen, at most up to the top.
 const props = defineProps({
   open: Boolean,
   anchor: { type: null, default: null }, // the button element
@@ -9,22 +11,47 @@ const props = defineProps({
 const emit = defineEmits(['close'])
 
 const panel = ref(null)
-const pos = ref({ top: 0, left: 0, width: props.width, maxHeight: 440 })
+const style = ref({})
+
+// the notch / status bar (iPhone, installed app): the page runs under it
+function safeTop() {
+  const probe = document.createElement('div')
+  probe.style.cssText = 'position:fixed;top:0;height:env(safe-area-inset-top,0px);visibility:hidden'
+  document.body.appendChild(probe)
+  const h = probe.offsetHeight
+  probe.remove()
+  return h
+}
 
 function place() {
   const a = props.anchor
   if (!a) return
-  const island = a.closest('.island') ?? a
-  const ir = island.getBoundingClientRect()
-  const ar = a.getBoundingClientRect()
-  const vw = window.innerWidth
-  const width = Math.min(props.width, vw - 24)
-  const left = Math.min(Math.max(ar.left + ar.width / 2 - width / 2, 12), vw - 12 - width)
-  const top = ir.bottom + 8
-  pos.value = { top, left, width, maxHeight: Math.min(440, window.innerHeight - top - 12) }
+  const r = a.getBoundingClientRect()
+  const w = Math.min(props.width, innerWidth - 24)
+  let next
+  if (innerWidth < 760) {
+    const isl = (document.getElementById('filters') ?? a).getBoundingClientRect()
+    next = {
+      width: `${w}px`,
+      left: `${(innerWidth - w) / 2}px`,
+      bottom: `${innerHeight - isl.top + 8}px`,
+      maxHeight: `${Math.max(160, isl.top - 8 - safeTop() - 12)}px`,
+      transformOrigin: 'bottom center',
+    }
+  }
+  else {
+    const isl = (document.getElementById('island') ?? a).getBoundingClientRect()
+    next = {
+      width: `${w}px`,
+      left: `${Math.min(Math.max(r.left + r.width / 2 - w / 2, 12), innerWidth - w - 12)}px`,
+      top: `${isl.bottom + 8}px`,
+    }
+  }
+  // only when it moved (place runs after every update)
+  if (JSON.stringify(next) !== JSON.stringify(style.value)) style.value = next
 }
 
-// click outside (not on the button, not in the panel) or Esc closes
+// click anywhere else (not on the button, not in the menu) or Esc closes
 function onPointerDown(e) {
   if (panel.value?.contains(e.target) || props.anchor?.contains(e.target)) return
   emit('close')
@@ -38,62 +65,27 @@ function listen(on) {
   document[fn]('pointerdown', onPointerDown, true)
   window[fn]('keydown', onKeyDown)
   window[fn]('resize', place)
-  window[fn]('scroll', place, true) // island scrolls horizontally on mobile
 }
 
-watch(() => props.open, (open) => {
-  if (open) place()
+watch(() => props.open, async (open) => {
   listen(open)
+  if (!open) return
+  place()
+  await nextTick()
+  panel.value?.animate(
+    [{ opacity: 0, transform: `translateY(${innerWidth < 760 ? 6 : -6}px) scale(.98)` }, { opacity: 1, transform: 'none' }],
+    { duration: 180, easing: 'cubic-bezier(0.2, 0.8, 0.2, 1)' },
+  )
 })
+// a choice changes the button's label (and width) → follow the button
+onUpdated(() => { if (props.open) place() })
 onBeforeUnmount(() => listen(false))
 </script>
 
 <template>
   <Teleport to="body">
-    <Transition name="panel">
-      <div
-        v-if="open"
-        ref="panel"
-        class="panel"
-        :style="{
-          top: `${pos.top}px`,
-          left: `${pos.left}px`,
-          width: `${pos.width}px`,
-          maxHeight: `${pos.maxHeight}px`,
-        }"
-      >
-        <slot />
-      </div>
-    </Transition>
+    <div v-if="open" ref="panel" class="sel-pop" :style="style">
+      <slot />
+    </div>
   </Teleport>
 </template>
-
-<style scoped>
-.panel {
-  position: fixed;
-  z-index: 60;
-  display: flex;
-  flex-direction: column;
-  padding: 6px;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 2px 6px rgba(0, 0, 0, .05), 0 18px 48px rgba(0, 0, 0, .14);
-  transform-origin: top center;
-  font-family: "Helvetica Neue", Helvetica, Arial, sans-serif;
-  font-size: 14px;
-  line-height: 1.4;
-  color: #2c2c2c;
-}
-
-.panel-enter-active,
-.panel-leave-active {
-  transition:
-    opacity 180ms cubic-bezier(.2, .8, .2, 1),
-    transform 180ms cubic-bezier(.2, .8, .2, 1);
-}
-.panel-enter-from,
-.panel-leave-to {
-  opacity: 0;
-  transform: translateY(-6px) scale(.98);
-}
-</style>

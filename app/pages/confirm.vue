@@ -4,6 +4,9 @@ The Supabase client exchanges the ?code=… from the URL for a session automatic
 -->
 
 <script setup lang="ts">
+definePageMeta({ layout: 'auth', authTabs: false })
+useHead({ title: 'Confirmation — uftakt' })
+
 const route = useRoute()
 const user = useSupabaseUser()
 
@@ -23,15 +26,12 @@ watch(user, (u) => {
 </script>
 
 <template>
-  <div class="login-wrapper bg-gray-300">
-    <div class="login-card">
-      <h1>Confirmation</h1>
-      <p v-if="errorMessage">{{ errorMessage }}</p>
-      <p v-else-if="infoMessage">{{ infoMessage }}</p>
-      <p v-else>Confirming… you will be redirected shortly.</p>
-      <div class="mt-6">
-        <NuxtLink class="btn-back" to="/">Back</NuxtLink>
-      </div>
-    </div>
-  </div>
+  <h1 class="auth-title auth-title--first">Confirmation</h1>
+  <p v-if="errorMessage" class="auth-msg auth-msg--error auth-msg--lead">{{ errorMessage }}</p>
+  <p v-else-if="infoMessage" class="auth-msg auth-msg--lead">{{ infoMessage }}</p>
+  <p v-else class="auth-msg auth-msg--lead">Confirming… you will be redirected shortly.</p>
+  <NuxtLink class="auth-btn auth-btn--back" to="/">
+    <span class="auth-btn-label">Back</span>
+    <svg class="auth-arrow" viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4 9l6-6 6 6" /></svg>
+  </NuxtLink>
 </template>

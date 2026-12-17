@@ -1,5 +1,8 @@
 <!-- pages/login.vue -->
 <script setup lang="ts">
+definePageMeta({ layout: 'auth' })
+useHead({ title: 'Sign in — uftakt' })
+
 const supabase = useSupabaseClient()
 const user = useSupabaseUser()
 
@@ -12,6 +15,7 @@ const email = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
+const showPassword = ref(false)
 
 async function signIn() {
   loading.value = true
@@ -35,54 +39,21 @@ async function signIn() {
 </script>
 
 <template>
-  <div class="login-wrapper bg-amber-400">
-    <form class="login-card" @submit.prevent="signIn">
-      <h1>Sign in</h1>
+  <h1 class="auth-title">Welcome back</h1>
 
-      <label for="email">Email</label>
-      <input
-        id="email"
-        v-model="email"
-        type="email"
-        autocomplete="email"
-        required
-      >
+  <form class="auth-form" @submit.prevent="signIn">
+    <div class="auth-field">
+      <label class="auth-label" for="authEmail">Email</label>
+      <input id="authEmail" v-model="email" class="auth-input" type="email" name="email" autocomplete="email" required>
+    </div>
+    <AuthPassword id="authPw" v-model="password" v-model:shown="showPassword" autocomplete="current-password" />
 
-      <label for="password">Password</label>
-      <input
-        id="password"
-        v-model="password"
-        type="password"
-        autocomplete="current-password"
-        required
-      >
+    <p v-if="errorMessage" class="auth-msg auth-msg--error" role="alert">{{ errorMessage }}</p>
 
-      <p v-if="errorMessage" class="error">{{ errorMessage }}</p>
-
-      <button type="submit" :disabled="loading">
-        {{ loading ? 'Signing in…' : 'Sign in' }}
-      </button>
-
-      <NuxtLink to="/register">Create an account</NuxtLink>
-    </form>
-  </div>
+    <button id="authSubmit" class="auth-btn" type="submit" :disabled="loading">
+      <span class="auth-btn-label">Sign In</span>
+      <AuthArrow />
+    </button>
+    <p class="auth-fine auth-fine--link"><a href="#" @click.prevent>Forgot password?</a></p>
+  </form>
 </template>
-
-<style scoped>
-.login-wrapper {
-  display: flex;
-  justify-content: center;
-  padding: 4rem 1rem;
-}
-.login-card {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
-  width: 100%;
-  max-width: 360px;
-}
-.error {
-  color: #c0392b;
-  font-size: 0.875rem;
-}
-</style>
