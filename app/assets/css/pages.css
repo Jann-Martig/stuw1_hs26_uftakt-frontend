@@ -484,7 +484,16 @@ html[data-ui="graphit"] .auth-msg--error { color: #f0684f; }
 .row-form { display: flex; flex-wrap: wrap; gap: 10px; flex-basis: 100%; }
 .row-form .auth-input { flex: 1 1 180px; width: auto; height: 44px; font-size: 15px; }
 .row-form .auth-input::placeholder { color: color-mix(in srgb, var(--auth-ink) 45%, transparent); }
-.row-form .btn { height: 44px; }
+.row-form .btn { height: 44px; border-radius: 0; } /* square like the fields next to it */
+.row-form .btn:disabled { opacity: 0.5; cursor: default; }
+/* what a row answers (instead of a browser alert), and the delete confirmation */
+.row-note { flex-basis: 100%; margin: 0; font-size: 13px; color: var(--muted); }
+.row-note.is-error { color: #c4321b; }
+.row:has(.row-note):not(.is-open) { flex-wrap: wrap; row-gap: 10px; }
+.row-form--confirm { align-items: center; }
+.row-confirm { flex: 1 1 220px; margin: 0; font-size: 13px; color: var(--muted); }
+.btn--danger-solid { background: #c4321b; color: #fff; }
+.btn--danger-solid:hover { background: #a82a16; }
 
 /* ==========================================================================
    Small screens
