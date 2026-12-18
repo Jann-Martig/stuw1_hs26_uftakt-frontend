@@ -2,6 +2,9 @@ import tailwindcss from "@tailwindcss/vite"
 
 export default defineNuxtConfig({
   compatibilityDate: '2025-07-15',
+  // a static app (npm run generate → .output/public, served by Caddy): everything is
+  // loaded in the browser from Supabase, so no Node server is needed
+  ssr: false,
   devtools: { enabled: true },
   runtimeConfig: {
     public: {
