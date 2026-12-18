@@ -9,7 +9,9 @@ useHead({ bodyAttrs: { class: 'page', 'data-page': 'auth' } })
 
 const go = to => navigateTo(to)
 const mode = computed(() => (route.path.startsWith('/register') ? 'register' : 'login'))
-const tabs = computed(() => route.meta.authTabs !== false)
+// no tabs on the confirmation pages (authTabs: false) and on the error page (app/error.vue)
+const error = useError()
+const tabs = computed(() => route.meta.authTabs !== false && !error.value)
 
 const root = ref(null)
 const card = ref(null)

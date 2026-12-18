@@ -241,6 +241,11 @@ onBeforeUnmount(() => {
             <p v-if="note?.row === 'delete'" class="row-note is-error" role="status">{{ note.text }}</p>
           </div>
         </div>
+        <nav class="legal-links" aria-label="Legal">
+          <NuxtLink to="/terms">Terms of use</NuxtLink>
+          <NuxtLink to="/privacy">Privacy policy</NuxtLink>
+          <NuxtLink to="/legal">Legal notice</NuxtLink>
+        </nav>
       </div>
     </section>
   </div>

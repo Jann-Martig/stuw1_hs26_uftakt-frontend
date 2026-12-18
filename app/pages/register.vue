@@ -72,7 +72,7 @@ async function signUp() {
       <span v-show="errorMessage" class="auth-btn-label auth-btn-error" role="alert">{{ errorMessage }}</span>
       <AuthRetry v-show="errorMessage" />
     </button>
-    <p class="auth-fine">By signing up you accept the <a href="#" @click.prevent>terms of use</a> and the <a href="#" @click.prevent>privacy policy</a>.</p>
+    <p class="auth-fine">By signing up you accept the <NuxtLink to="/terms">terms of use</NuxtLink> and the <NuxtLink to="/privacy">privacy policy</NuxtLink>.</p>
   </form>
 
   <div class="auth-sent" :class="{ 'is-on': sentTo }" role="status" :aria-hidden="!sentTo">

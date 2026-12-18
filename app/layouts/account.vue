@@ -148,11 +148,12 @@ onBeforeUnmount(() => {
   <div class="accv-page">
     <!-- on top of everything while scrolling, like the canvas island; the circle to its
          left goes back to the canvas -->
-    <div class="accv-top">
+    <div class="accv-top" :class="{ 'accv-top--solo': route.meta.legal }">
       <NuxtLink class="accv-back" to="/" aria-label="Back to the canvas">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 17V3M4 9l6-6 6 6" /></svg>
       </NuxtLink>
-      <nav class="seg accv-switch" aria-label="Account">
+      <!-- the legal pages (LegalCard) have only the circle back to the canvas -->
+      <nav v-if="!route.meta.legal" class="seg accv-switch" aria-label="Account">
         <NuxtLink to="/feed" :class="{ 'is-active': route.path === '/feed' }">Favorites</NuxtLink>
         <NuxtLink to="/account" :class="{ 'is-active': route.path === '/account' }">Settings</NuxtLink>
       </nav>
