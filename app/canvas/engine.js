@@ -31,7 +31,7 @@ const CFG = {
   gap: 22,
   maxCols: 12,
   maxZoomIn: 1.8,      // how far you can zoom in, relative to the start zoom
-  phoneColumn: 0.66,   // phones: share of the screen width one column takes at the start
+  phoneColumn: 0.6,    // phones: share of the screen width one column takes at the start
   margin: 320,         // render margin around the viewport (world units)
   friction: 0.94,      // inertia decay per 16ms
   focusPan: 700,       // ms — canvas glides to the clicked tile
@@ -563,7 +563,7 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   //   fitZoom   = the overview (smallest zoom)
   //   (an open concert brings its own zoom, see heroSize)
   //   startZoom = where you land. Desktop: the overview. Phones: one column fills
-  //               about two thirds of the width and the neighbours peek in at the
+  //               about 60 % of the width and the neighbours peek in at the
   //               sides, so the posts are big enough to read.
   // There is no zooming by hand (pinch, ctrl + wheel, trackpad, keys): the canvas
   // always stays at startZoom; only an open concert brings its own zoom.
