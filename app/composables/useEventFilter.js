@@ -69,9 +69,16 @@ function inPeriod(dateString, period) {
   return date >= from && (!to || date < to)
 }
 
-// "Rap, Hip Hop, Pop" -> ['Rap', 'Hip Hop', 'Pop']
+// "Rap, Hip Hop, Pop" -> ['Rap', 'Hip Hop', 'Pop'] (as the venue wrote them: info sheet)
 export function genresOf(event) {
   return String(event.genre ?? '').split(',').map(g => g.trim()).filter(Boolean)
+}
+
+// the filter's genres: the main genres (utils/genres.js), worked out once per event
+const mainCache = new WeakMap()
+function filterGenresOf(event) {
+  if (!mainCache.has(event)) mainCache.set(event, mainGenresOf(genresOf(event)))
+  return mainCache.get(event)
 }
 
 const cityOf = event => venueInfo(event.venue_name).city
@@ -95,7 +102,7 @@ export function useEventFilter(events) {
   function matches(e, skip) {
     return (skip === 'venue' || !venues.value.length || venues.value.includes(e.venue_name))
       && (skip === 'city' || !cities.value.length || cities.value.includes(cityOf(e)))
-      && (skip === 'genre' || !genres.value.length || genresOf(e).some(g => genres.value.includes(g)))
+      && (skip === 'genre' || !genres.value.length || filterGenresOf(e).some(g => genres.value.includes(g)))
       && (skip === 'period' || inPeriod(e.date, period.value))
   }
 
@@ -133,8 +140,10 @@ export function useEventFilter(events) {
       .map(o => ({ ...o, label: o.value })),
   )
 
+  // main genres by hits, "Other" always last
   const genreOptions = computed(() =>
-    toOptions(countBy('genre', genresOf), genres.value)
+    toOptions(countBy('genre', filterGenresOf), genres.value)
+      .sort((a, b) => (a.value === OTHER_GENRE) - (b.value === OTHER_GENRE))
       .map(o => ({ ...o, label: o.value })),
   )
 
