@@ -6,7 +6,7 @@
 //   logo_url    = image URL (optional; without one the initials are shown in a square)
 // loaded once by loadVenues() (index.vue, feed.vue). Until it is there, or for a venue
 // without a row, the venue_name is the name, with no city and no logo.
-// The colours of the typo card (tile without image) are design: styles.css (.card[data-venue]).
+// The colours of the typo card (tile without image) don't depend on the venue: styles.css (.card[data-tone]).
 
 import { shallowRef } from 'vue'
 

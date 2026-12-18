@@ -257,13 +257,16 @@ button { cursor: pointer; }
   color: var(--card-ink, var(--ink));
   font-family: var(--font-display);
 }
-/* the colour per venue and look (Hell = the default; music_events.venue_name in data-venue) */
-.card { --card-bg: #ebebeb; --card-ink: #111111; }
-.card[data-venue="Bogen F"] { --card-bg: #ff5a1f; --card-ink: #111111; }
-.card[data-venue="cave12"] { --card-bg: #111111; --card-ink: #f6f6f6; }
-html[data-ui="graphit"] .card { --card-bg: #2d2d2b; --card-ink: #eeece7; }
-html[data-ui="graphit"] .card[data-venue="Bogen F"] { --card-bg: #ff5a1f; --card-ink: #171716; }
-html[data-ui="graphit"] .card[data-venue="cave12"] { --card-bg: #eeece7; --card-ink: #171716; }
+/* the three colours of concerts without a picture, per look (Hell = the default).
+   data-tone 0/1/2 comes from the event's id (sheet.js, toneOf), not from the venue. */
+.card,
+.card[data-tone="0"] { --card-bg: #ebebeb; --card-ink: #111111; }   /* grey */
+.card[data-tone="1"] { --card-bg: #ff5a1f; --card-ink: #111111; }   /* orange */
+.card[data-tone="2"] { --card-bg: #111111; --card-ink: #f6f6f6; }   /* black */
+html[data-ui="graphit"] .card,
+html[data-ui="graphit"] .card[data-tone="0"] { --card-bg: #2d2d2b; --card-ink: #eeece7; }   /* grey */
+html[data-ui="graphit"] .card[data-tone="1"] { --card-bg: #ff5a1f; --card-ink: #171716; }   /* orange */
+html[data-ui="graphit"] .card[data-tone="2"] { --card-bg: #eeece7; --card-ink: #171716; }   /* white */
 
 /* Entry animation (on first load / filter change) */
 .tile.is-entering .media {

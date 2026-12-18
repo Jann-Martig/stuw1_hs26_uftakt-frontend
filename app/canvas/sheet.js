@@ -21,10 +21,18 @@ export const pad2 = (n) => String(n).padStart(2, '0')
 // same size, on the venue's colour; the date comes on hover.
 // Without cap (the picture half of an opened concert) a concert without a picture
 // is just the venue's colour — everything else is on the info sheet beside it.
-// The venue's colour: styles.css, .card[data-venue].
+// Its colour: one of three (styles.css, .card[data-tone]), picked from the event's id —
+// mixed like by chance, but the same concert keeps its colour. Works for every venue.
 // the status values the scraper writes (music_events.status) and how they read on a tile / the sheet
 const STATUS_LABELS = { cancelled: 'Cancelled', postponed: 'Postponed', 'sold out': 'Sold out' }
 const statusLabel = (e) => STATUS_LABELS[e.status] || ''
+
+const TONES = 3
+export function toneOf(e) {
+  let h = 2166136261                      // FNV-1a over the id: neighbouring ids get unrelated colours
+  for (const c of String(e.id)) h = Math.imul(h ^ c.charCodeAt(0), 16777619)
+  return (h >>> 0) % TONES
+}
 
 export function mediaHTML(e, useImg = e.useImg, fit = !e.ratio, cap = false) {
   const flag = statusLabel(e) ? `<span class="flag">${statusLabel(e)}</span>` : ''
@@ -35,11 +43,11 @@ export function mediaHTML(e, useImg = e.useImg, fit = !e.ratio, cap = false) {
     return `<div class="media${fit ? ' media--fit' : ''}"><img src="${src}" alt="${esc(e.title)}" decoding="async" draggable="false">${flag}${caption}</div>`
   }
   if (cap) {
-    return `<div class="media"><div class="card card--tile" data-venue="${esc(e.venue)}">
+    return `<div class="media"><div class="card card--tile" data-venue="${esc(e.venue)}" data-tone="${toneOf(e)}">
         ${date}<span class="cap-title">${esc(e.title)}</span>
       </div>${flag}</div>`
   }
-  return `<div class="media"><div class="card" data-venue="${esc(e.venue)}"></div>${flag}</div>`
+  return `<div class="media"><div class="card" data-venue="${esc(e.venue)}" data-tone="${toneOf(e)}"></div>${flag}</div>`
 }
 
 const HEART = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 20.3S3.6 15.4 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6.1-8.4 11-8.4 11z"/></svg>'
