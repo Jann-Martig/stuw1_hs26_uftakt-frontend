@@ -13,7 +13,7 @@ const cities = defineModel('cities', { type: Array, default: () => [] })
 const genres = defineModel('genres', { type: Array, default: () => [] })
 const period = defineModel('period', { type: String, default: 'upcoming' })
 
-// the button shows the period, or the picked day ("Sun 20.12"); phones the same short words
+// the button shows the period, or the picked span ("18.12 – 24.12"); phones the same short words
 const whenLabel = computed(() => periodLabel(period.value))
 
 // only one menu is open at a time
@@ -59,6 +59,6 @@ const open = ref(null)
     :label="whenLabel"
     :short="whenLabel"
   >
-    <DayPicker v-model="period" :counts="dayCounts" @picked="open = null" />
+    <DateRangePicker v-model="period" :counts="dayCounts" @picked="open = null" />
   </FilterSelect>
 </template>

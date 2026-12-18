@@ -1,6 +1,7 @@
 // Filter logic only (Supabase loading stays in index.vue).
 // Venue, city and genre are multi-select, time is single-select:
-// one of PERIODS, or a single day picked in the calendar ('day:2026-12-20', DayPicker).
+// one of PERIODS, or a span of days picked in the calendar ('range:2026-12-18:2026-12-24',
+// DateRangePicker; one day: both dates the same).
 
 export const PERIODS = [
   { value: 'upcoming',  label: 'All upcoming' },
@@ -10,23 +11,36 @@ export const PERIODS = [
   { value: 'thisMonth', label: 'This month' },
 ]
 
-const DAY = 'day:'
+const RANGE = 'range:'
 const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
 const pad2 = n => String(n).padStart(2, '0')
 
-// 'day:2026-12-20' → '2026-12-20', anything else → null
-export const pickedDay = period => (String(period).startsWith(DAY) ? period.slice(DAY.length) : null)
-export const dayPeriod = dateString => DAY + dateString
+// 'range:2026-12-18:2026-12-24' → { from: '2026-12-18', to: '2026-12-24' }, anything else → null
+export function pickedRange(period) {
+  if (!String(period).startsWith(RANGE)) return null
+  const [from, to] = period.slice(RANGE.length).split(':')
+  return from && to ? { from, to } : null
+}
+// two dates in any order → the period, earlier date first
+export const rangePeriod = (a, b) => RANGE + (a <= b ? `${a}:${b}` : `${b}:${a}`)
 
 // a local date as "2026-12-20" (the format of music_events.date)
 export const dateKey = date => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
 
-// button text: "This weekend", or the picked day as "Sun 20.12"
+// "Sun 20.12" / "20.12"
+export function dayLabel(dateString, weekday = true) {
+  const date = localDate(dateString)
+  const day = `${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`
+  return weekday ? `${WEEKDAYS[date.getDay()]} ${day}` : day
+}
+
+// button text: "This weekend"; a picked span as "18.12 – 24.12", one picked day as "Sun 20.12"
 export function periodLabel(period) {
-  const day = pickedDay(period)
-  if (day) {
-    const date = localDate(day)
-    return `${WEEKDAYS[date.getDay()]} ${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`
+  const range = pickedRange(period)
+  if (range) {
+    return range.from === range.to
+      ? dayLabel(range.from)
+      : `${dayLabel(range.from, false)} – ${dayLabel(range.to, false)}`
   }
   return PERIODS.find(p => p.value === period)?.label ?? 'All upcoming'
 }
@@ -39,10 +53,10 @@ function getRange(p) {
   const d = now.getDate()
   const monday = d - ((now.getDay() + 6) % 7)
 
-  const day = pickedDay(p)
-  if (day) {
-    const date = localDate(day)
-    return { from: date, to: new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1) }
+  const range = pickedRange(p)
+  if (range) {
+    const to = localDate(range.to)
+    return { from: localDate(range.from), to: new Date(to.getFullYear(), to.getMonth(), to.getDate() + 1) }
   }
 
   const ranges = {
