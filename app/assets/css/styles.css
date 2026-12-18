@@ -76,6 +76,9 @@ html[data-ui="hell"] {
 * { box-sizing: border-box; }
 html, body { height: 100%; margin: 0; }
 html { touch-action: pan-x pan-y; }   /* scrolling yes, pinch or double-tap zoom no (plugins/no-zoom) */
+/* no grey / blue box over buttons and tiles when tapped on phones (the browser's
+   tap highlight); keyboard focus keeps its outline (:focus-visible) */
+html { -webkit-tap-highlight-color: transparent; }
 body {
   background: var(--bg);
   color: var(--ink);

@@ -3,6 +3,7 @@
   "short_name": "uftakt",
   "description": "Concerts and parties in Switzerland on one infinite canvas.",
   "id": "/",
+  "lang": "en",
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
