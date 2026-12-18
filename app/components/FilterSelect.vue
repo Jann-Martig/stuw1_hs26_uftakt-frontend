@@ -93,10 +93,10 @@ const ICON = {
           <img v-if="venueInfo(o.venue).logo" class="opt-logo" :src="venueInfo(o.venue).logo" alt="">
           <span v-else class="opt-logo opt-logo--initials" aria-hidden="true">{{ venueInfo(o.venue).initials }}</span>
         </template>
-        <span v-else class="opt-check">{{ isChecked(o.value) ? '✓' : '' }}</span>
+        <span v-else class="opt-check" aria-hidden="true" />
         <span class="opt-text"><b>{{ o.label }}</b><small v-if="o.sub">{{ o.sub }}</small></span>
         <span v-if="multiple" class="opt-count">{{ o.count }}</span>
-        <span v-if="logos" class="opt-check">{{ isChecked(o.value) ? '✓' : '' }}</span>
+        <span v-if="logos" class="opt-check" aria-hidden="true" />
       </button>
     </div>
     <button v-if="multiple && active" type="button" class="pop-reset" @click="reset">Reset</button>

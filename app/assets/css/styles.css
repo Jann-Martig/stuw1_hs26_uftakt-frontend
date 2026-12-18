@@ -415,11 +415,8 @@ html[data-ui="graphit"] .card[data-venue="cave12"] { --card-bg: #eeece7; --card-
   flex: none;
   border: 1.5px solid var(--check-line);
   border-radius: 6px;
-  font-size: 12px;
-  color: var(--on-ink);
 }
-.opt.is-on .opt-check { background: var(--ink); border-color: var(--ink); }
-.pop-list[aria-multiselectable="false"] .opt-check { border-radius: 50%; }   /* single choice → radio look */
+.opt.is-on .opt-check { background: var(--ink); border-color: var(--ink); }   /* picked = filled box, no tick; same square for single and multiple choice */
 .opt-logo { width: 36px; height: 36px; flex: none; border: 1px solid var(--line); }
 .pop-reset {
   margin-top: 4px;
