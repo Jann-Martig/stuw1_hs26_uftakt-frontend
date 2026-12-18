@@ -602,8 +602,8 @@ html:has(body.accv) { scrollbar-gutter: stable; }
   padding: 5px;
   gap: 2px;
   background: var(--chrome-bg, var(--auth-card));
+  -webkit-backdrop-filter: blur(16px) saturate(1.4);   /* the prefixed one first: the build's minifier drops an unprefixed one before it */
   backdrop-filter: blur(16px) saturate(1.4);
-  -webkit-backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: var(--shadow-float);
 }
 .accv-switch a { display: grid; place-items: center; height: 100%; padding: 0 17px; border-radius: var(--radius-pill); font-size: 15px; color: var(--muted); text-decoration: none; }
@@ -621,8 +621,8 @@ html:has(body.accv) { scrollbar-gutter: stable; }
   height: 100%;
   border-radius: 50%;
   background: var(--chrome-bg, var(--auth-card));
-  backdrop-filter: blur(16px) saturate(1.4);
   -webkit-backdrop-filter: blur(16px) saturate(1.4);
+  backdrop-filter: blur(16px) saturate(1.4);
   box-shadow: var(--shadow-float);
   color: var(--auth-ink);
   transition: background 0.15s;
