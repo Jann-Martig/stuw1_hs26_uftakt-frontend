@@ -80,7 +80,7 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   // hero: picture and info sheet, half and half (geometry from makeFocus: f.sheetRight, f.mw, f.mh)
   function heroHTML(e) {
     const f = focus
-    return sheetHTML(e, { side: f.sheetRight, mw: f.mw, mh: f.mh, S: Math.min(f.w, f.h), narrow: f.sheetRight || isPhone() }, isSaved(e.id))
+    return sheetHTML(e, { side: f.sheetRight, mw: f.mw, mh: f.mh, S: Math.min(f.dw, f.dh), narrow: f.sheetRight || isPhone() }, isSaved(e.id))
   }
 
   // ---------------------------------------------------------------- layouts
@@ -121,36 +121,46 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   // Hero: one square, half picture, half info sheet. Portrait pictures (and text
   // cards) get the sheet on the right, landscape pictures below; the picture fills
   // its half (cropped a little, centred).
-  // It is always exactly three canvas columns wide (phones: two), so the gaps to
-  // its neighbours are the canvas gap on every side. To fill the screen anyway the
-  // camera zooms instead: z makes the square as tall as the free space (phones: as
-  // wide as the screen, and the hero as tall as the room between the islands).
+  // Desktop: it is always exactly three canvas columns wide, so the gaps to its
+  // neighbours are the canvas gap on every side. To fill the screen anyway the camera
+  // zooms instead: z makes the square as tall as the free space.
+  // Phones: no zoom — the canvas keeps its size, the tiles stay as big as at the start.
+  // The hero sits in its own column, as wide as the screen − 24 and as tall as the room
+  // between the islands; the columns left and right of it move aside by half of what
+  // it is wider than a tile each, so the gaps stay the canvas gap.
+  // Its content is built at one size (dw × dh: two columns wide, as before and as on
+  // Favorites) and scaled by s into the hero, so the sheet looks the same everywhere.
   // The sheet's sizes are in canvas units, so they look the same for every concert.
   function heroSize(e) {
     const W = CFG.tileW, G = CFG.gap, phone = isPhone()
     const ratio = e.img ? e.ratio || 1.1 : e.txtAspect || 1.25    // height / width
-    const n = phone ? 2 : 3
-    const w = n * W + (n - 1) * G
     const box = heroBox()
     const roomH = box.bottom - box.top, roomW = innerWidth - (phone ? 24 : 32)
-    let z, h
-    if (phone) { z = roomW / w; h = Math.round(roomH / z) }
-    else { z = Math.min(roomH, roomW) / w; h = w }
-    const side = !phone && ratio >= 1
+    if (phone) {
+      const z = startZoom(), dw = 2 * W + G
+      const s = roomW / z / dw
+      const dh = Math.round(roomH / z / s)
+      return { n: 1, slot: W, w: dw * s, h: dh * s, dw, dh, s, mw: dw, mh: Math.round(dh / 2), side: false, z }
+    }
+    const n = 3
+    const w = n * W + (n - 1) * G, h = w
+    const z = Math.min(roomH, roomW) / w
+    const side = ratio >= 1
     const mw = side ? Math.round(w / 2) : w, mh = side ? h : Math.round(h / 2)
-    return { n, slot: w, w, h, mw, mh, side, z }
+    return { n, slot: w, w, h, dw: w, dh: h, s: 1, mw, mh, side, z }
   }
 
   // Focus: the clicked tile (column instance k, repeat r) grows into a hero n
   // columns wide, the canvas around it stays as it is. Only those n columns make
   // room: in the hero's own column everything below it moves down, in the other
   // columns the cells hug the hero from above and below.
-  function makeFocus(e, k, r, { n, slot, w, h, mw, mh, side: sheetRight }) {
+  function makeFocus(e, k, r, { n, slot, w, h, dw, dh, s, mw, mh, side: sheetRight }) {
     const { cols, C, stride } = layout
     const G = CFG.gap
     const col = cols[mod(k, C)]
-    const cell = col.cells.find((c) => c.e === e)
-    if (!cell) return null
+    const ci = col.cells.findIndex((c) => c.e === e)
+    if (ci < 0) return null
+    const cell = col.cells[ci]
     const y = col.offset + r * col.h + cell.y
     const side = []   // per column right of the hero's own: { up, down }
     for (let i = 1; i < n; i++) {
@@ -173,10 +183,30 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
     }
     const grow = h - cell.h                               // own column, below the hero
     return {
-      e, k, r, n, y, w, h, grow, side, mw, mh, sheetRight,
-      x: k * stride + Math.round((slot - w) / 2),          // centred in its columns
+      e, k, r, n, y, w, h, dw, dh, s, grow, side, mw, mh, sheetRight,
+      x: k * stride + (slot - w) / 2,                      // centred in its columns
+      aside: n === 1 ? (w - slot) / 2 : 0,                 // phones: the other columns move aside by this
+      // phones: the tiles above and below in its column are as wide as the hero (q × a tile)
+      q: n === 1 ? w / slot : 0, gi: r * col.cells.length + ci, hc: cell.h,
       ext: Math.max(Math.abs(grow), ...side.flatMap((s) => [Math.abs(s.up), Math.abs(s.down)])),
     }
+  }
+
+  // phones: how far column instance k moves sideways while a hero is shown
+  const asideOf = (k) => (focus && k !== focus.k ? Math.sign(k - focus.k) * focus.aside : 0)
+
+  // phones: where a cell of the hero's own column sits while the hero is shown. Every
+  // tile there is q times as big (as wide as the hero), the gaps stay the canvas gap:
+  // the cells above move up, the ones below move down. gi = the cell's index in the
+  // endless column (repeat × cells + index), y = where it sits without the hero.
+  function stretchedY(gi, y) {
+    const f = focus, G = CFG.gap
+    if (gi < f.gi) {                           // above: n tiles and n gaps up to the hero
+      const n = f.gi - gi
+      return f.y - ((f.y - y - n * G) * f.q + n * G)
+    }
+    const m = gi - f.gi                        // below: m gaps and m − 1 tiles from the hero down
+    return f.y + f.h + (y - f.y - f.hc - m * G) * f.q + m * G
   }
 
   // how far a cell at world y (column instance k) moves while a hero is shown
@@ -221,6 +251,14 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
     if (el === spot && !hero) el.classList.add('is-spot')
     if (el._back) unobserveBack(el._back)
     el.innerHTML = hero ? heroHTML(e) : tileHTML(e)
+    // phones: the hero's content is built at its own size and scaled into the tile (heroSize)
+    if (hero && focus.s !== 1) {
+      const box = el.firstElementChild.style
+      box.width = `${focus.dw}px`
+      box.height = `${focus.dh}px`
+      box.transform = `scale(${focus.s})`
+      box.transformOrigin = '0 0'
+    }
     el._hero = hero
     el._back = hero ? el.querySelector('.back') : null
     if (el._back) observeBack(el._back)
@@ -279,12 +317,14 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
       const r1 = Math.floor((y1 + ext - base) / P)
       for (let r = r0; r <= r1; r++) {
         const oy = base + r * P
-        for (const cell of col.cells) {
+        for (let ci = 0; ci < col.cells.length; ci++) {
+          const cell = col.cells[ci]
           const hero = !!f && k === f.k && r === f.r && cell.e === f.e
-          const x = hero ? f.x : k * stride
-          const y = oy + cell.y + shiftOf(k, oy + cell.y, cell.h)
-          const w = hero ? f.w : CFG.tileW
-          const h = hero ? f.h : cell.h
+          const wide = !hero && !!f?.q && k === f.k          // phones: a tile above / below the hero
+          const x = hero || wide ? f.x : k * stride + asideOf(k)
+          const y = wide ? stretchedY(r * col.cells.length + ci, oy + cell.y) : oy + cell.y + shiftOf(k, oy + cell.y, cell.h)
+          const w = hero || wide ? f.w : CFG.tileW
+          const h = hero ? f.h : wide ? cell.h * f.q : cell.h
           if (y + h < y0 || y > y1 || x + w < x0) continue
           const key = `${k}|${r}|${cell.e.id}`
           live.add(key)
@@ -330,7 +370,7 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   let spot = null
   function spotlight() {
     let next = null
-    if (touchOnly.matches && !focus && !transitioning) {
+    if (touchOnly.matches && !transitioning) {   // also while a concert is open (phones never close it): the hero itself is skipped
       const wx = cam.x + innerWidth / 2 / cam.z
       const wy = cam.y + focusCenterY() / cam.z            // a bit below the top chrome
       const dist = (el) => {                                   // screen px from the middle to the tile's edge (0 = inside)
@@ -362,6 +402,14 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
     for (const e of filtered) e.useImg = !!e.img
     empty.hidden = filtered.length > 0
     focus = null
+    // an open concert (or its glide) closes with the new list: the canvas goes back to
+    // its own zoom, around the screen's middle — otherwise it would keep the concert's
+    // zoom (phones: the tiles stayed smaller after a detail page)
+    camTween = null
+    tween = null
+    transitioning = false
+    world.classList.remove('is-leaving')
+    if (Math.abs(cam.z - startZoom()) > 1e-3) setZoom(startZoom(), innerWidth / 2, innerHeight / 2)
     if (animate) ghost()
     else clearNodes()
     layout = buildLayout(filtered)
@@ -422,12 +470,13 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
       // the picture: from where the tile was to its half of the hero. Its half crops
       // the picture (cover), so it is scaled evenly — the whole picture as it fills
       // the half maps onto the tile — nothing gets stretched on the way.
-      const fx = cam.x + from.left / cam.z, fy = cam.y + from.top / cam.z
-      const fw = from.width / cam.z, fh = from.height / cam.z
+      // (in the hero box' own units: on phones it is scaled by f.s)
+      const fx = (cam.x + from.left / cam.z - f.x) / f.s, fy = (cam.y + from.top / cam.z - f.y) / f.s
+      const fw = from.width / cam.z / f.s, fh = from.height / cam.z / f.s
       const r = fh / fw                                        // the picture's format
       const iw = r > f.mh / f.mw ? f.mw : f.mh / r             // full picture, as drawn in the half
       const k = fw / iw
-      const tx = fx + (fw - f.mw * k) / 2 - f.x, ty = fy + (fh - f.mh * k) / 2 - f.y
+      const tx = fx + (fw - f.mw * k) / 2, ty = fy + (fh - f.mh * k) / 2
       heroEl.querySelector('.hero-media').animate([
         { transform: `translate(${tx}px,${ty}px) scale(${k})` },
         { transform: 'none' },
@@ -515,7 +564,9 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   //   (an open concert brings its own zoom, see heroSize)
   //   startZoom = where you land. Desktop: the overview. Phones: one column fills
   //               about two thirds of the width and the neighbours peek in at the
-  //               sides, so the posts are big enough to read; pinch out for the overview.
+  //               sides, so the posts are big enough to read.
+  // There is no zooming by hand (pinch, ctrl + wheel, trackpad, keys): the canvas
+  // always stays at startZoom; only an open concert brings its own zoom.
   const isPhone = () => innerWidth < 760
   const fitZoom = () => (isPhone() ? 0.72 : 1)
   const startZoom = () => (isPhone()
@@ -578,9 +629,8 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
       const [a, b] = [...pointers.values()]
       const d = Math.hypot(a.x - b.x, a.y - b.y)
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
-      cam.x -= (mx - pinch.mx) / cam.z
+      cam.x -= (mx - pinch.mx) / cam.z      // two fingers only pan, they don't zoom
       cam.y -= (my - pinch.my) / cam.z
-      setZoom(cam.z * (d / pinch.d), mx, my)
       pinch = { d, mx, my }
       requestFrame()
       return
@@ -633,23 +683,15 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
     tween = null
     vel.x = vel.y = 0
     const scale = ev.deltaMode === 1 ? 16 : ev.deltaMode === 2 ? innerHeight : 1
-    if (ev.ctrlKey || ev.metaKey) {
-      setZoom(cam.z * Math.exp(-ev.deltaY * scale * 0.01), ev.clientX, ev.clientY)
-    } else {
-      cam.x += (ev.deltaX * scale) / cam.z
-      cam.y += (ev.deltaY * scale) / cam.z
-    }
+    if (ev.ctrlKey || ev.metaKey) return       // pinch on a trackpad / ctrl + wheel: no zoom (and no page zoom)
+    cam.x += (ev.deltaX * scale) / cam.z
+    cam.y += (ev.deltaY * scale) / cam.z
     requestFrame()
   }
 
-  // Safari trackpad pinch
-  let gestureZ = 1
-  const onGestureStart = (ev) => { ev.preventDefault(); gestureZ = cam.z }
-  const onGestureChange = (ev) => {
-    ev.preventDefault()
-    setZoom(gestureZ * ev.scale, ev.clientX, ev.clientY)
-    requestFrame()
-  }
+  // Safari pinch (trackpad, iPhone): swallowed, so neither the canvas nor the page zooms
+  const onGestureStart = (ev) => ev.preventDefault()
+  const onGestureChange = (ev) => ev.preventDefault()
 
   // ---------------------------------------------------------------- keys, resize
   function onKeyDown(ev) {
@@ -660,10 +702,7 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
       return unfocus()
     }
     if (typing) return
-    if (ev.key === '+' || ev.key === '=') zoomTo(cam.z * 1.4)
-    else if (ev.key === '-') zoomTo(cam.z / 1.4)
-    else if (ev.key === '0') zoomTo(startZoom())
-    else if (ev.key.startsWith('Arrow')) {
+    if (ev.key.startsWith('Arrow')) {
       const s = 1.2
       if (ev.key === 'ArrowLeft') vel.x = s
       if (ev.key === 'ArrowRight') vel.x = -s
@@ -677,7 +716,7 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   function onResize() {
     cancelAnimationFrame(resizeRaf)
     resizeRaf = requestAnimationFrame(() => {
-      if (cam.z < fitZoom()) cam.z = fitZoom()
+      if (!focus && !transitioning) setZoom(startZoom(), innerWidth / 2, innerHeight / 2)
       render()
     })
   }
