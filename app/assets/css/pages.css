@@ -442,6 +442,9 @@ html[data-ui="graphit"] .auth-msg--error { color: #f0684f; }
 .auth-title--first { margin-top: 0; }
 .auth-btn--back { margin-top: 36px; }
 .auth-btn--back .auth-arrow { transform: rotate(-90deg); }
+/* a link that goes on (reset-password: to Sign in): placed like the back button, the arrow like Sign In's */
+.auth-btn--next { margin-top: 36px; }
+.auth-btn--next .auth-arrow { transform: rotate(90deg); }
 .auth-btn:disabled { cursor: default; }
 /* wrong password, address taken …: the message replaces the label in the button (red),
    instead of a line above it that would make the card taller. Typing resets it. */
