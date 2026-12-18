@@ -11,8 +11,8 @@ if (user.value) {
   await navigateTo('/')
 }
 
-const email = ref('')
-const password = ref('')
+// shared with Sign up: switching keeps what was typed (composables/useAuthForm)
+const { email, password, clear } = useAuthForm()
 const loading = ref(false)
 const errorMessage = ref('')
 const showPassword = ref(false)
@@ -38,6 +38,7 @@ async function signIn() {
   }
 
   // Session is now stored in cookies (SSR) by the module.
+  clear()
   await navigateTo('/')
 }
 </script>

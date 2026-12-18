@@ -9,8 +9,8 @@ if (user.value) {
   await navigateTo('/')
 }
 
-const email = ref('')
-const password = ref('')
+// shared with Sign in: switching keeps what was typed (composables/useAuthForm)
+const { email, password, clear } = useAuthForm()
 const loading = ref(false)
 const errorMessage = ref('')
 // set once Supabase sent the confirmation mail: the card shows the "Confirm your email"
@@ -46,10 +46,12 @@ async function signUp() {
   // session is null => email confirmation required, user is NOT signed in yet
   if (!data.session) {
     sentTo.value = email.value
+    password.value = ''   // the account exists now: Sign in or "try again" keep only the email
     return
   }
 
   // autoconfirm is on: the user is signed in immediately
+  clear()
   await navigateTo('/')
 }
 </script>

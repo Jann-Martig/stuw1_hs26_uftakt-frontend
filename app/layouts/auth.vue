@@ -137,7 +137,11 @@ onMounted(() => {
   touch.addEventListener('change', syncFlash)
   syncFlash()
 })
+// leaving Sign in / Sign up (the layout stays while switching between them): the typed
+// password is forgotten, the email stays for next time (composables/useAuthForm)
+const { password: typedPassword } = useAuthForm()
 onBeforeUnmount(() => {
+  typedPassword.value = ''
   ro?.disconnect()
   cancelAnimationFrame(bgFrame)
   clearTimeout(flashTimer)
