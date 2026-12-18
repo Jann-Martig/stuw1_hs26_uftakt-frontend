@@ -560,7 +560,16 @@ html[data-ui="graphit"] .auth-msg--error { color: #f0684f; }
    login's palette — square like the login card, with the same glossy rim.
    A tall card makes the whole page scroll; the tiles run down the page with it.
    ========================================================================== */
-.accv { background: var(--auth-bg); min-height: 100vh; min-height: 100dvh; overflow-x: hidden; }
+.accv { background: var(--auth-bg); min-height: 100vh; min-height: 100dvh; }
+/* nothing may stick out sideways: every favorite is built at canvas size (462 / 704 px)
+   and scaled down; phones would otherwise count the page as wider than the screen and
+   show it zoomed out, the fixed switch on top moving with it. (body.page sets overflow
+   back to visible, so this has to be at least as strong; clip makes no scroll box.) */
+html:has(body.accv), body.page.accv { overflow-x: clip; }
+/* the scrollbar's room is always kept: Favorites (scrolls) and Settings (doesn't) get
+   the same width, and the list doesn't change width when the scrollbar appears */
+html:has(body.accv) { scrollbar-gutter: stable; }
+.fav { overflow: clip; }
 
 .accv-bg { position: absolute; top: 0; left: 0; width: 100%; overflow: hidden; filter: blur(var(--auth-blur, 3px)); }   /* as on the login */
 .accv-bg > i { position: absolute; background: var(--auth-tile); transition: background-color 0.4s; }

@@ -11,13 +11,17 @@ const route = useRoute()
 
 useHead({ bodyAttrs: { class: 'page accv', 'data-page': 'account' } })
 
+// the page's width without a scrollbar (innerWidth counts it: a scrolling Favorites
+// page came out a scrollbar too wide and was cut off on the right)
+const pageWidth = () => document.documentElement.clientWidth || innerWidth
 const favSize = () => {
   const phone = innerWidth < 760
+  const vw = pageWidth()
   if (phone) {                           // 2 columns, as wide as the screen − 24, as tall as the room above the bottom islands
-    const W = 462, k = (innerWidth - 24) / W
+    const W = 462, k = (vw - 24) / W
     return { phone, W, H: Math.round((innerHeight - 90) / k), k }
   }
-  const k = Math.min(innerHeight - 98, innerWidth - 32) / 704   // the free space below the island
+  const k = Math.min(innerHeight - 98, vw - 32) / 704   // the free space below the island
   return { phone, W: 704, H: 704, k }
 }
 

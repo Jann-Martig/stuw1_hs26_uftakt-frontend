@@ -116,8 +116,9 @@ function onClick(ev) {
 
 let win = ''
 function measure() {
-  if (win === `${innerWidth}x${innerHeight}`) return
-  win = `${innerWidth}x${innerHeight}`
+  const key = `${document.documentElement.clientWidth}x${innerWidth}x${innerHeight}`
+  if (win === key) return
+  win = key
   size.value = view.favSize()
 }
 
