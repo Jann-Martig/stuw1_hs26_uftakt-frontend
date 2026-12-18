@@ -32,6 +32,7 @@ const CFG = {
   maxCols: 12,
   maxZoomIn: 1.8,      // how far you can zoom in, relative to the start zoom
   phoneColumn: 0.6,    // phones: share of the screen width one column takes at the start
+  phoneZoomOut: 0.6,   // phones: how far two fingers can zoom out, relative to the start zoom (never in)
   margin: 320,         // render margin around the viewport (world units)
   friction: 0.94,      // inertia decay per 16ms
   focusPan: 700,       // ms — canvas glides to the clicked tile
@@ -565,8 +566,10 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
   //   startZoom = where you land. Desktop: the overview. Phones: one column fills
   //               about 60 % of the width and the neighbours peek in at the
   //               sides, so the posts are big enough to read.
-  // There is no zooming by hand (pinch, ctrl + wheel, trackpad, keys): the canvas
-  // always stays at startZoom; only an open concert brings its own zoom.
+  // There is no zooming by hand (ctrl + wheel, trackpad, keys): the canvas stays at
+  // startZoom; only an open concert brings its own zoom. Phones only: two fingers can
+  // zoom out a little for an overview (down to phoneZoomOut, never in past the start);
+  // opening a concert, a new filter or turning the phone goes back to startZoom.
   const isPhone = () => innerWidth < 760
   const fitZoom = () => (isPhone() ? 0.72 : 1)
   const startZoom = () => (isPhone()
@@ -629,8 +632,18 @@ export function createCanvas({ viewport, world, empty, island, filters, isSaved,
       const [a, b] = [...pointers.values()]
       const d = Math.hypot(a.x - b.x, a.y - b.y)
       const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2
-      cam.x -= (mx - pinch.mx) / cam.z      // two fingers only pan, they don't zoom
-      cam.y -= (my - pinch.my) / cam.z
+      if (isPhone() && pinch.d > 0) {
+        // phones: zoom out (back in up to the start zoom) around the fingers; the world
+        // point under them stays under them while they move
+        const z0 = cam.z, z1 = clamp(z0 * d / pinch.d, startZoom() * CFG.phoneZoomOut, startZoom())
+        const wx = cam.x + pinch.mx / z0, wy = cam.y + pinch.my / z0
+        cam.z = z1
+        cam.x = wx - mx / z1
+        cam.y = wy - my / z1
+      } else {
+        cam.x -= (mx - pinch.mx) / cam.z    // elsewhere two fingers only pan, they don't zoom
+        cam.y -= (my - pinch.my) / cam.z
+      }
       pinch = { d, mx, my }
       requestFrame()
       return
