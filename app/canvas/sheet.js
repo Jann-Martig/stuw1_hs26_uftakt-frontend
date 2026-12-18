@@ -90,7 +90,7 @@ export function backHTML(e, saved) {
         ${logoHTML(e)}
         ${e.city ? `<span class="pill">${esc(e.city)}</span>` : ''}
         <span class="back-when">
-          <span class="pill">${DAYS[e.dow].toUpperCase()} ${pad2(e.day)}.${pad2(e.month + 1)}</span>
+          <span class="pill">${DAYS[e.dow].toUpperCase()} ${pad2(e.day)}.${pad2(e.month + 1)}.${String(e.year).slice(-2)}</span>
           ${e.time ? `<span class="pill">${esc(e.time)}</span>` : ''}
         </span>
       </div>

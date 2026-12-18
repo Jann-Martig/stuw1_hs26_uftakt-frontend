@@ -33,6 +33,7 @@ export function toCanvasEvent(row) {
     dow: date.getDay() || 0,
     day: d || 0,
     month: (m || 1) - 1,
+    year: y || 0,
   }
 }
 
