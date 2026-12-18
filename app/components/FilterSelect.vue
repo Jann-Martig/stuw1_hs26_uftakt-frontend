@@ -98,6 +98,8 @@ const ICON = {
         <span v-if="multiple" class="opt-count">{{ o.count }}</span>
         <span v-if="logos" class="opt-check" aria-hidden="true" />
       </button>
+      <!-- extra rows under the options (When: the day picker) -->
+      <slot />
     </div>
     <button v-if="multiple && active" type="button" class="pop-reset" @click="reset">Reset</button>
   </IslandPanel>

@@ -1,14 +1,35 @@
 // Filter logic only (Supabase loading stays in index.vue).
-// Venue, city and genre are multi-select, time is single-select.
+// Venue, city and genre are multi-select, time is single-select:
+// one of PERIODS, or a single day picked in the calendar ('day:2026-12-20', DayPicker).
 
 export const PERIODS = [
   { value: 'upcoming',  label: 'All upcoming' },
   { value: 'today',     label: 'Today' },
+  { value: 'weekend',   label: 'This weekend' },
   { value: 'thisWeek',  label: 'This week' },
-  { value: 'nextWeek',  label: 'Next week' },
   { value: 'thisMonth', label: 'This month' },
-  { value: 'nextMonth', label: 'Next month' },
 ]
+
+const DAY = 'day:'
+const WEEKDAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat']
+const pad2 = n => String(n).padStart(2, '0')
+
+// 'day:2026-12-20' → '2026-12-20', anything else → null
+export const pickedDay = period => (String(period).startsWith(DAY) ? period.slice(DAY.length) : null)
+export const dayPeriod = dateString => DAY + dateString
+
+// a local date as "2026-12-20" (the format of music_events.date)
+export const dateKey = date => `${date.getFullYear()}-${pad2(date.getMonth() + 1)}-${pad2(date.getDate())}`
+
+// button text: "This weekend", or the picked day as "Sun 20.12"
+export function periodLabel(period) {
+  const day = pickedDay(period)
+  if (day) {
+    const date = localDate(day)
+    return `${WEEKDAYS[date.getDay()]} ${pad2(date.getDate())}.${pad2(date.getMonth() + 1)}`
+  }
+  return PERIODS.find(p => p.value === period)?.label ?? 'All upcoming'
+}
 
 // returns { from, to } for the selected period (to is exclusive, null = open end)
 function getRange(p) {
@@ -18,19 +39,25 @@ function getRange(p) {
   const d = now.getDate()
   const monday = d - ((now.getDay() + 6) % 7)
 
+  const day = pickedDay(p)
+  if (day) {
+    const date = localDate(day)
+    return { from: date, to: new Date(date.getFullYear(), date.getMonth(), date.getDate() + 1) }
+  }
+
   const ranges = {
     upcoming:  { from: new Date(y, m, d),          to: null },
     today:     { from: new Date(y, m, d),          to: new Date(y, m, d + 1) },
+    // Friday to Sunday of this week; from Friday on what is left of it
+    weekend:   { from: new Date(y, m, Math.max(d, monday + 4)), to: new Date(y, m, monday + 7) },
     thisWeek:  { from: new Date(y, m, d),          to: new Date(y, m, monday + 7) },
-    nextWeek:  { from: new Date(y, m, monday + 7), to: new Date(y, m, monday + 14) },
     thisMonth: { from: new Date(y, m, d),          to: new Date(y, m + 1, 1) },
-    nextMonth: { from: new Date(y, m + 1, 1),      to: new Date(y, m + 2, 1) },
   }
   return ranges[p] ?? ranges.upcoming
 }
 
 // "2026-12-09" as a local date (new Date("…") would be UTC)
-function localDate(dateString) {
+export function localDate(dateString) {
   const [y, m, d] = String(dateString).split('-').map(Number)
   return new Date(y, m - 1, d)
 }
@@ -118,6 +145,17 @@ export function useEventFilter(events) {
       .filter(p => p.count > 0 || p.value === period.value || p.value === 'upcoming')
   })
 
+  // for the calendar: concerts per day from today on, taking the other filters into account
+  const dayCounts = computed(() => {
+    const today = dateKey(new Date())
+    const counts = {}
+    for (const e of events.value) {
+      if (!e.date || e.date < today || !matches(e, 'period')) continue
+      counts[e.date] = (counts[e.date] ?? 0) + 1
+    }
+    return counts
+  })
+
   function reset() {
     venues.value = []
     cities.value = []
@@ -128,7 +166,7 @@ export function useEventFilter(events) {
   return {
     venues, cities, genres, period,
     filteredEvents,
-    venueOptions, cityOptions, genreOptions, periodOptions,
+    venueOptions, cityOptions, genreOptions, periodOptions, dayCounts,
     reset,
   }
 }

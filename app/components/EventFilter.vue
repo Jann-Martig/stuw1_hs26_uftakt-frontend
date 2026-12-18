@@ -5,6 +5,7 @@ defineProps({
   cityOptions: { type: Array, default: () => [] },
   genreOptions: { type: Array, default: () => [] },
   periodOptions: { type: Array, default: () => [] },
+  dayCounts: { type: Object, default: () => ({}) }, // { '2026-12-20': 3 } for the calendar
 })
 
 const venues = defineModel('venues', { type: Array, default: () => [] })
@@ -12,10 +13,8 @@ const cities = defineModel('cities', { type: Array, default: () => [] })
 const genres = defineModel('genres', { type: Array, default: () => [] })
 const period = defineModel('period', { type: String, default: 'upcoming' })
 
-const periodLabel = computed(() => PERIODS.find(p => p.value === period.value)?.label ?? 'All upcoming')
-
-// phones show short words: the list's name, or the chosen date range
-const PERIOD_SHORT = { today: 'Today', thisWeek: 'This week', nextWeek: 'Next week', thisMonth: 'This month', nextMonth: 'Next month' }
+// the button shows the period, or the picked day ("Sun 20.12"); phones the same short words
+const whenLabel = computed(() => periodLabel(period.value))
 
 // only one menu is open at a time
 const open = ref(null)
@@ -57,7 +56,9 @@ const open = ref(null)
     title="When"
     default-value="upcoming"
     :options="periodOptions"
-    :label="periodLabel"
-    :short="PERIOD_SHORT[period]"
-  />
+    :label="whenLabel"
+    :short="whenLabel"
+  >
+    <DayPicker v-model="period" :counts="dayCounts" @picked="open = null" />
+  </FilterSelect>
 </template>

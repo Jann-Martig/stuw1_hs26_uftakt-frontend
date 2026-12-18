@@ -25,7 +25,7 @@ onMounted(() => {
 // filter logic only: takes all events, returns the filtered ones + the options for the island
 const {
   venues, cities, genres, period, filteredEvents,
-  venueOptions, cityOptions, genreOptions, periodOptions, reset,
+  venueOptions, cityOptions, genreOptions, periodOptions, dayCounts, reset,
 } = useEventFilter(events)
 
 // logo: reset the filters, leave the focus and let the canvas appear again
@@ -50,6 +50,7 @@ function goHome() {
       :city-options="cityOptions"
       :genre-options="genreOptions"
       :period-options="periodOptions"
+      :day-counts="dayCounts"
     />
   </NavigationBar>
 </template>
