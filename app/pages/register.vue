@@ -13,12 +13,18 @@ const email = ref('')
 const password = ref('')
 const loading = ref(false)
 const errorMessage = ref('')
-const successMessage = ref('')
+// set once Supabase sent the confirmation mail: the card shows the "Confirm your email"
+// screen (.auth-sent) over the whole card. The form stays underneath, invisible, so the
+// card keeps exactly its size (pages.css).
+const sentTo = ref('')
 const showPassword = ref(false)
+
+// an error shows in the button itself (red, pages.css .auth-btn.is-error) instead of a
+// line above it, so the card keeps its size; changing the email or password resets it
+watch([email, password], () => { errorMessage.value = '' })
 
 async function signUp() {
   errorMessage.value = ''
-  successMessage.value = ''
 
   loading.value = true
 
@@ -39,8 +45,7 @@ async function signUp() {
 
   // session is null => email confirmation required, user is NOT signed in yet
   if (!data.session) {
-    successMessage.value =
-      'Check your inbox — we sent you a link to confirm your e-mail address.'
+    sentTo.value = email.value
     return
   }
 
@@ -59,13 +64,18 @@ async function signUp() {
     </div>
     <AuthPassword id="authPw" v-model="password" v-model:shown="showPassword" autocomplete="new-password" />
 
-    <p v-if="errorMessage" class="auth-msg auth-msg--error" role="alert">{{ errorMessage }}</p>
-    <p v-if="successMessage" class="auth-msg" role="status">{{ successMessage }}</p>
-
-    <button id="authSubmit" class="auth-btn" type="submit" :disabled="loading">
-      <span class="auth-btn-label">Sign Up</span>
-      <AuthArrow />
+    <button id="authSubmit" class="auth-btn" :class="{ 'is-error': errorMessage }" type="submit" :disabled="loading">
+      <span v-show="!errorMessage" class="auth-btn-label">Sign Up</span>
+      <AuthArrow v-show="!errorMessage" />
+      <span v-show="errorMessage" class="auth-btn-label auth-btn-error" role="alert">{{ errorMessage }}</span>
+      <AuthRetry v-show="errorMessage" />
     </button>
     <p class="auth-fine">By signing up you accept the <a href="#" @click.prevent>terms of use</a> and the <a href="#" @click.prevent>privacy policy</a>.</p>
   </form>
+
+  <div class="auth-sent" :class="{ 'is-on': sentTo }" role="status" :aria-hidden="!sentTo">
+    <h1 class="auth-title auth-title--first">Confirm your email</h1>
+    <p class="auth-msg auth-msg--lead">We sent a link to <b>{{ sentTo.split('@')[0] }}<template v-if="sentTo.includes('@')">@<wbr>{{ sentTo.split('@').slice(1).join('@') }}</template></b>. Open it to activate your account.</p>
+    <p class="auth-fine">No email? Check your spam folder or <a href="#" @click.prevent="sentTo = ''">try again</a>.</p>
+  </div>
 </template>

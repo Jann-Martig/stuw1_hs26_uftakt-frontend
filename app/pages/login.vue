@@ -17,6 +17,10 @@ const loading = ref(false)
 const errorMessage = ref('')
 const showPassword = ref(false)
 
+// an error shows in the button itself (red, pages.css .auth-btn.is-error) instead of a
+// line above it, so the card keeps its size; changing the email or password resets it
+watch([email, password], () => { errorMessage.value = '' })
+
 async function signIn() {
   loading.value = true
   errorMessage.value = ''
@@ -48,11 +52,11 @@ async function signIn() {
     </div>
     <AuthPassword id="authPw" v-model="password" v-model:shown="showPassword" autocomplete="current-password" />
 
-    <p v-if="errorMessage" class="auth-msg auth-msg--error" role="alert">{{ errorMessage }}</p>
-
-    <button id="authSubmit" class="auth-btn" type="submit" :disabled="loading">
-      <span class="auth-btn-label">Sign In</span>
-      <AuthArrow />
+    <button id="authSubmit" class="auth-btn" :class="{ 'is-error': errorMessage }" type="submit" :disabled="loading">
+      <span v-show="!errorMessage" class="auth-btn-label">Sign In</span>
+      <AuthArrow v-show="!errorMessage" />
+      <span v-show="errorMessage" class="auth-btn-label auth-btn-error" role="alert">{{ errorMessage }}</span>
+      <AuthRetry v-show="errorMessage" />
     </button>
     <p class="auth-fine auth-fine--link"><a href="#" @click.prevent>Forgot password?</a></p>
   </form>
