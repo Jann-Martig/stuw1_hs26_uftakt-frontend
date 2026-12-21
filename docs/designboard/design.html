@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>uftakt: Designsystem</title>
+<style>
+/* values from app/assets/css/styles.css, pages.css and app/canvas/engine.js */
+* { box-sizing:border-box; margin:0; }
+body { background:#f6f6f6; color:#111; font-family:"Helvetica Neue",Helvetica,Arial,sans-serif; -webkit-font-smoothing:antialiased; }
+.board { width:min(1600px,100%); margin:auto; padding:40px; display:grid; gap:20px; grid-template-columns:repeat(4,1fr); grid-auto-rows:350px; }
+.t { position:relative; overflow:hidden; border-radius:32px; background:#fff; padding:30px; display:flex; flex-direction:column; }
+.w { grid-column:span 2; } .h { grid-row:span 2; }
+h2 { font-size:30px; font-weight:700; letter-spacing:-.03em; line-height:1.04; }
+p { font-size:18px; line-height:1.36; margin-top:8px; color:#5f5f5f; text-wrap:pretty; }
+.end { margin-top:auto; }
+
+.logo { background:#111; align-items:center; justify-content:center; }
+.logo img { width:430px; max-width:80%; filter:invert(1); }
+
+.aa { font-size:400px; font-weight:700; letter-spacing:-.06em; line-height:.8; margin:14px 0 0 1px; }
+.scale { margin-top:auto; display:grid; gap:16px; }
+.scale div { display:flex; justify-content:space-between; align-items:baseline; gap:20px; border-top:1px solid #e4e4e4; padding-top:14px; }
+.scale span:last-child { font-size:16px; color:#5f5f5f; text-align:right; }
+.s1 { font-size:56px; font-weight:700; letter-spacing:-.03em; line-height:1; }
+.s2 { font-size:20px; font-weight:700; letter-spacing:-.02em; }
+.s3 { font-size:15px; }
+
+.pal { padding:0; }
+.pal.light::after { content:""; position:absolute; inset:0; border-radius:inherit; box-shadow:inset 0 0 0 1.5px #dcdcdc; }
+.pal div { flex:1; padding:0 26px; display:flex; justify-content:space-between; align-items:center; font-size:17px; }
+.pal div:first-child { flex:1.35; } .pal h2 { font-size:26px; }
+.pal b { font-weight:500; font-variant-numeric:tabular-nums; }
+
+.accent { background:#ff5a1f; padding:0; }
+.accent > div { padding:30px; } .accent p { color:#111; }
+.accent .red { margin-top:auto; background:#c4321b; color:#fff; padding:20px 30px 24px; }
+.accent .red p { color:#fff; margin-top:4px; }
+
+.parts { background:#e9e9e9; }
+.row { display:flex; flex-wrap:wrap; align-items:center; gap:12px; margin-bottom:16px; }
+.bar { display:flex; align-items:center; height:54px; padding:5px; border-radius:999px; background:#fff; box-shadow:0 8px 24px rgba(0,0,0,.06); font-size:15px; }
+.bar span { height:100%; padding:0 17px; display:flex; align-items:center; gap:8px; border-radius:999px; }
+.bar .on { background:#111; color:#fff; }
+.bar svg { width:10px; fill:none; stroke:currentColor; stroke-width:1.6; }
+.pill { height:33px; padding:0 14px; border-radius:999px; background:#fff; display:flex; align-items:center; font-size:18px; }
+.sq { border-radius:0; }
+.btn { height:54px; background:#111; color:#fff; display:flex; align-items:center; gap:10px; padding:0 15px; font-size:26px; font-weight:500; }
+.btn svg { width:19px; fill:none; stroke:#fff; stroke-width:2.4; }
+.heart { width:54px; padding:0; justify-content:center; } .heart svg { width:30px; stroke-width:2.2; }
+.flag { background:#111; color:#fff; font-size:13px; font-weight:600; letter-spacing:.04em; padding:5px 9px; border-radius:4px; }
+
+.forms { display:flex; gap:16px; }
+.forms i { width:112px; height:112px; background:#111; } .forms i + i { border-radius:50%; background:none; border:16px solid #111; }
+
+.grid { padding:0; background:#f1f1f1; }
+.grid i { position:absolute; background:#d9d9d9; }
+.grid .k { background:#111; color:#fff; font-style:normal; display:flex; align-items:center; justify-content:center; font-size:22px; font-weight:700; }
+.grid .g { background:#ff5a1f; }
+.grid .txt { position:absolute; left:30px; bottom:26px; width:300px; }
+
+.motion svg { width:100%; height:128px; overflow:visible; fill:none; }
+
+.tones { padding:0; }
+.tones div { flex:1; padding:0 26px 16px; display:flex; align-items:flex-end; justify-content:space-between; font-size:20px; font-weight:700; letter-spacing:-.02em; }
+.tones b { font-size:17px; font-weight:500; letter-spacing:0; }
+@media (max-width:1300px) { .board { grid-template-columns:repeat(2,1fr); } }
+@media (max-width:760px) { .board { grid-template-columns:1fr; padding:16px; gap:14px; } .w { grid-column:auto; } .aa { font-size:220px; } .s1 { font-size:40px; } .parts { grid-row:span 2; } .bar { font-size:13px; } .bar span { padding:0 9px; gap:5px; white-space:nowrap; } }
+</style>
+</head>
+<body>
+<main class="board">
+  <section class="t w logo"><img src="uftakt.svg" alt="uftakt"></section>
+
+  <section class="t w h"><h2>Helvetica Neue</h2><p>Eine Schrift für alles. Hierarchie entsteht durch Grösse und Gewicht.</p>
+    <div class="aa">Aa</div>
+    <div class="scale">
+      <div><span class="s1">Eventtitel</span><span>Bold, 22 bis 56 px, Laufweite −0.03 em</span></div>
+      <div><span class="s2">Titel auf der Kachel</span><span>Bold, 20 px, Laufweite −0.02 em</span></div>
+      <div><span class="s3">Filter und Navigation</span><span>Regular, 15 px</span></div>
+    </div></section>
+
+  <section class="t pal light"><div style="background:#f6f6f6"><h2>Hell</h2><b>#F6F6F6</b></div><div style="background:#fff"><span>Flächen</span><b>#FFFFFF</b></div><div style="background:#f1f1f1"><span>Pillen</span><b>#F1F1F1</b></div><div style="background:#8c8c8c"><span>Nebentext</span><b>#8C8C8C</b></div><div style="background:#111;color:#fff"><span>Text, Buttons</span><b>#111111</b></div></section>
+
+  <section class="t pal" style="color:#eeece7"><div style="background:#171716"><h2>Dunkel</h2><b>#171716</b></div><div style="background:#2d2d2b"><span>Flächen</span><b>#2D2D2B</b></div><div style="background:#3a3a37"><span>Pillen</span><b>#3A3A37</b></div><div style="background:#8f8d87;color:#171716"><span>Nebentext</span><b>#8F8D87</b></div><div style="background:#eeece7;color:#171716"><span>Text, Buttons</span><b>#EEECE7</b></div></section>
+
+  <section class="t accent"><div><h2>#FF5A1F</h2><p>Orange ist der einzige laute Ton. Es kommt nur auf Kacheln ohne Foto vor.</p></div><div class="red"><h2>#C4321B</h2><p>Rot für Fehler und Löschen</p></div></section>
+
+  <section class="t w parts">
+    <div class="row"><div class="bar"><span>All cities <svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></span><span class="on">2 genres <svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></span><span>All upcoming <svg viewBox="0 0 10 6"><path d="M1 1l4 4 4-4"/></svg></span></div></div>
+    <div class="row"><span class="pill">Bern</span><span class="pill">THU 21.01.27</span><span class="pill">21:00</span><span class="pill sq">Experimenteller Pop</span><span class="flag">SOLD OUT</span></div>
+    <div class="row"><span class="btn">Tickets <svg viewBox="0 0 20 20"><path d="M4 16L16 4M6 4h10v10"/></svg></span><span class="btn heart"><svg viewBox="0 0 24 24"><path d="M12 20.3S3.6 15.4 3.6 9.3A4.6 4.6 0 0 1 12 6.7a4.6 4.6 0 0 1 8.4 2.6c0 6.1-8.4 11-8.4 11z"/></svg></span></div>
+    <div class="end"><h2>Bausteine</h2><p>Filter, Angaben zum Event, Status und Aktionen</p></div></section>
+
+  <section class="t"><div class="forms"><i></i><i></i></div><div class="end"><h2>Eckig und rund</h2><p>Poster, Genre und Tickets sind eckig. Filter, Ort und Datum sind rund.</p></div></section>
+
+  <section class="t w grid">
+    <i style="left:-110px;top:-60px;width:220px;height:190px"></i><i style="left:-110px;top:152px;width:220px;height:40px"></i>
+    <i style="left:374px;top:-90px;width:220px;height:176px"></i><i class="k" style="left:374px;top:108px;width:220px;height:176px">220 px</i><i style="left:374px;top:306px;width:220px;height:100px"></i>
+    <i style="left:132px;top:-40px;width:220px;height:232px"></i>
+    <i class="g" style="left:594px;top:108px;width:22px;height:176px"></i><i class="g" style="left:374px;top:284px;width:220px;height:22px"></i>
+    <i style="left:616px;top:-120px;width:220px;height:270px"></i><i style="left:616px;top:172px;width:220px;height:240px"></i>
+    <div class="txt"><h2>Raster</h2><p>Jede Kachel ist 220 px breit, der Abstand immer 22 px. Die Höhe folgt dem Bild.</p></div></section>
+
+  <section class="t motion"><svg viewBox="0 0 300 128" preserveAspectRatio="none"><path d="M0 127H300" stroke="#dcdcdc" stroke-width="2"/><path d="M0 126C60 26 60 2 300 2" stroke="#111" stroke-width="7" stroke-linecap="round"/></svg><div class="end"><h2>Bewegung</h2><p>Schnell los, sanft ankommen. Gleiten 700 ms, Wachsen 600 ms.</p></div></section>
+
+  <section class="t tones"><div style="background:#ebebeb"><span>Event ohne Foto</span><b>#EBEBEB</b></div><div style="background:#ff5a1f"><span>Event ohne Foto</span><b>#FF5A1F</b></div><div style="background:#111;color:#f6f6f6"><span>Event ohne Foto</span><b>#111111</b></div></section>
+</main>
+</body>
+</html>
