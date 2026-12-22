@@ -7,7 +7,7 @@ useHead({ title: 'Legal notice — uftakt' })
 <template>
   <LegalCard title="Legal notice" updated="18 December 2026">
     <h2>Responsible for this website</h2>
-    <p>Jann Martig and Luka Stanisic, Switzerland<br>Email: <a href="mailto:team@uftakt.ch">team@uftakt.ch</a></p>
+    <p>Jann Martig, Luka Stanisic and Sandro Fankhauser, Switzerland<br>Email: <a href="mailto:team@uftakt.ch">team@uftakt.ch</a></p>
 
     <h2>About uftakt</h2>
     <p>uftakt is a free, non-commercial project that started as a student project. It shows concerts in Switzerland on one canvas and sells nothing.</p>

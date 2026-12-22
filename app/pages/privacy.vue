@@ -10,7 +10,7 @@ useHead({ title: 'Privacy policy — uftakt' })
     <p>This policy explains which personal data uftakt processes, why, and what rights you have. uftakt is a free, non-commercial overview of concerts in Switzerland.</p>
 
     <h2>Who is responsible</h2>
-    <p>Jann Martig and Luka Stanisic, Switzerland<br>Email: <a href="mailto:team@uftakt.ch">team@uftakt.ch</a></p>
+    <p>Jann Martig, Luka Stanisic and Sandro Fankhauser, Switzerland<br>Email: <a href="mailto:team@uftakt.ch">team@uftakt.ch</a></p>
     <p>For any question about your data, or to use your rights, write to this address.</p>
 
     <h2>When you visit uftakt</h2>
