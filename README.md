@@ -4,14 +4,13 @@
 
 ---
 
-|                |                                                   |
-| -------------- | ------------------------------------------------- |
-| **Modul**      | Studio WEB 1 (STUW1), Fokus Web                   |
-| **Semester**   | 3. Semester, Herbstsemester 2026                  |
-| **Hochschule** | Hochschule Luzern, Digital Ideation               |
-| **Website**    | [uftakt.ch](https://uftakt.ch)                    |
-| **Screencast** | TODO: Link (kommentiert, max. 2 Minuten, Full HD) |
-| **Scraper**    | [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper) (eigenes Repository)    |
+
+| **Modul**      | Studio WEB 1 (STUW1)                                                                            |
+| -------------- | ----------------------------------------------------------------------------------------------- |
+| **Semester**   | 3. Semester, Herbstsemester 2026                                                                |
+| **Website**    | [uftakt.ch](https://uftakt.ch)                                                                  |
+| **Screencast** | [Screencast ansehen](docs/Videos/uftakt_screencast.mp4)                                         |
+| **Scraper**    | [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper) (eigenes Repository) |
 
 Dieses Repository enthält das Frontend. Scraper, Purge-Script und die Liste der Lokale liegen im separaten Repository [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper), siehe [Scraper](#scraper).
 
@@ -21,11 +20,11 @@ uftakt sammelt Konzerte und Clubnächte aus Schweizer Lokalen auf einer endlosen
 
 ### Team und Rollen
 
-| Name | Rolle |
-|---|---|
-| Fankhauser Sandro | Frontend, Filter, Account und Login, Dokumentation |
-| Martig Jann | Design, Hosting, Scraper |
-| Stanisic Luka | Supabase, Bildspeicher, Scraper, Frontend, technische Details |
+| Name              | Rolle                                                          |
+| ----------------- | -------------------------------------------------------------- |
+| Fankhauser Sandro | Frontend, Filter, Account und Login, Dokumentation             |
+| Martig Jann       | Design, Hosting, Scraper                                       |
+| Stanisic Luka     | Supabase, Cloudflare R2, Scraper, Frontend, technische Details |
 
 Konzept und Ideenfindung haben wir gemeinsam gemacht.
 
@@ -35,15 +34,13 @@ Konzept und Ideenfindung haben wir gemeinsam gemacht.
 |---|---|
 | <a href="docs/bilder/view-desktop-filter.png"><img src="docs/bilder/view-desktop-filter.png" width="360" alt="Filter nach Genre"></a> | <a href="docs/bilder/view-desktop-detail.png"><img src="docs/bilder/view-desktop-detail.png" width="360" alt="Geöffnetes Event"></a> |
 
-| Poster-Wand (Hochformat) | Infokarte (Hochformat) |
-|---|---|
+| Poster-Wand (Hochformat)                                                                                                                | Infokarte (Hochformat)                                                                                                                           |
+| --------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
 | <a href="docs/bilder/view-mobile-wand.png"><img src="docs/bilder/view-mobile-wand.png" width="200" alt="Poster-Wand auf dem Handy"></a> | <a href="docs/bilder/view-mobile-detail.png"><img src="docs/bilder/view-mobile-detail.png" width="200" alt="Geöffnetes Event auf dem Handy"></a> |
 
 Die Screenshots zeigen die App mit echten Events. Die Rechte an den Postern und Fotos liegen bei den jeweiligen Clubs, Fotografinnen und Fotografen oder Agenturen. Gestaltung und Code: © 2026 Sandro Fankhauser, Jann Martig, Luka Stanisic.
 
 ### Deklaration von geistigem Eigentum
-
-> **TODO (alle drei):** Entwurf lesen, korrigieren und gemeinsam bestätigen.
 
 Wir erklären, dass wir diese Arbeit selbst erstellt haben. Fremde Inhalte, Bibliotheken und Dienste sind unter [Quellen und Hilfsmittel](#5-quellen-und-hilfsmittel) aufgeführt. KI haben wir für Design, Code, Prototypen und Fragen zur Architektur eingesetzt. Auch beim ersten Entwurf dieser Dokumentation hat KI geholfen.
 
@@ -71,7 +68,7 @@ Wir haben den Prozess zweimal geöffnet und wieder geschlossen. Zuerst suchten w
 
 | Datum | Schritt | Ergebnis |
 |---|---|---|
-| 01.10.2026 <!-- TODO: Datum bestätigen, in den Notizen der Präsentation als «prüfen» markiert --> | Brainstorming | Vier Konzepte |
+| 01.10.2026 | Brainstorming | Vier Konzepte |
 | 23.10.2026 | Pitch | Entscheid für EventHub |
 | 05.11.2026 | Feedback | «Radikaler und einzigartiger» |
 | 11.11.2026 | Zwischenpräsentation | Ideenfindung rund um Live-Musik, Mischpult als Leitidee |
@@ -124,8 +121,6 @@ Das Feedback vom 5. November war, dass das Konzept radikaler und einzigartiger w
 
 **Warum kein Mischpult?** Die Idee war uns zu experimentell und nicht intuitiv genug. Wer ein Event sucht, soll nicht zuerst ein Gerät verstehen müssen.
 
-> **TODO:** Bild vom Mischpult-Konzept der Zwischenpräsentation einfügen.
-
 #### CD-Player «Rotor»
 
 Jedes Event ist eine CD auf einem Rad. Scrollen dreht das Rad, die oberste CD rastet im Player ein. Die Acrylklappe öffnet sich beim Scrollen und schliesst, sobald eine CD einrastet. Am 19. und 20. November entstanden 20 Stände, mit den echten Programmen von 6 Clubs und rund 255 Events. Der letzte Stand kehrte zum ruhigen Look von Stand 6 zurück.
@@ -144,7 +139,7 @@ Events als Karten, die man nach links oder rechts wischt, wie in einer Dating-Ap
 
 **Erkenntnis:** Auf dem Handy ist Wischen ein guter Ansatz, auf einer Website wird es schnell sperrig. Ausserdem sieht man immer nur eine Karte und entscheidet Ja oder Nein. Bei uns steht aber das Entdecken im Vordergrund.
 
-> **TODO:** Wer hat den Prototyp gebaut?
+Den Prototyp hat Jann gebaut.
 
 #### Begehbare Posterwand
 
@@ -176,8 +171,6 @@ Der direkte Vorläufer der Poster-Wand: ein endloses Feld, das man frei zieht un
 An der Zwischenpräsentation hiess das Projekt noch EventHub, danach wurde daraus uftakt. Beim Logo testeten wir, wie weit sich die Buchstaben verschieben lassen und das Wort noch lesbar bleibt.
 
 <a href="docs/bilder/prozess-09-logo-varianten.jpg"><img src="docs/bilder/prozess-09-logo-varianten.jpg" width="560" alt="Varianten des Logos"></a>
-
-> **TODO (Jann):** Herkunft des Namens und Wahl der Logo-Variante in zwei bis drei Sätzen.
 
 ### Finales Design
 
@@ -528,10 +521,35 @@ Der Scraper liegt im eigenen Repository **[konzerthub-scraper](https://github.co
 | `venues.toml` | Die Lokale (zurzeit 29): Adresse des Programms und Selektoren, wo Titel, Datum, Bild und Text stehen |
 | `purge_past_events.py` | Das Purge-Script: löscht vergangene Events aus Supabase und ihre Bilder aus R2 |
 | `venue_events_deleter.py` | Löscht alle Events eines Lokals samt Bildern, zum Debuggen |
-| `README.md` | Anleitung zu Installation, Aufruf und allen Optionen von `venues.toml` (Englisch) |
+| `README.md` | Anleitung zu Installation, Aufruf und allen Optionen der drei Scripts und von `venues.toml` |
 | `env.example` | Vorlage für die Zugangsdaten (Supabase, R2, Discord) |
 
-> **TODO (Jann, Luka):** Bitte ergänzen: Ablauf, Umgang mit Fehlern, Erfahrungen mit Scrapling, Crawl4AI und eigenen Scrapern.
+#### Ablauf
+
+Der Scraper läuft jede Nacht um 04:00 auf dem VPS:
+
+1. Pro Lokal lädt er die Programmseite, wo nötig in einem Browser, und findet darin die Events: über die Selektoren aus `venues.toml`, über strukturierte Daten (schema.org) oder über eine automatische Erkennung.
+2. Fehlt etwas, zum Beispiel die Beschreibung, liest er die Seite des einzelnen Events.
+3. Er vereinheitlicht Datum, Zeit, Status (abgesagt, verschoben, ausverkauft) und Genres und lässt vergangene Events weg.
+4. Die Poster lädt er herunter, wandelt sie in WebP mit 400 und 800 px Breite um und legt sie in R2 ab.
+5. Er schreibt die Events in die Tabelle `music_events` und schickt eine Meldung an Discord.
+
+#### Umgang mit Fehlern
+
+| Fall | Was der Scraper macht |
+|---|---|
+| Ein Lokal schlägt fehl | Die anderen laufen weiter. Die Events des Lokals in Supabase bleiben, wie sie waren, und Discord meldet den Fehler mit `@everyone`. |
+| Ein Event verschwindet aus dem Programm | Es wird nicht gelöscht, sondern auf `is_active = false` gesetzt. So bleiben die Favoriten erhalten. |
+| Ein Lokal liefert plötzlich viel weniger Events | Sind es weniger als halb so viele wie aktiv (ab 6 aktiven), deaktiviert er nichts. Wahrscheinlich ist dann die Seite kaputt und nicht das Programm leer. |
+| Titel oder Datum ändern sich | Über den Link erkennt er das Event wieder. Die Zeile und die Favoriten bleiben. |
+| Eine Website wird umgebaut | Scrapling sucht das Element, das dem bisherigen am ähnlichsten ist, und das Log schlägt einen neuen Selektor vor. |
+| Ein Bild lässt sich nicht laden | Das Event erscheint ohne Bild, nie mit einem Link auf den Server des Lokals. |
+
+Die Details stehen im [README des Scrapers](https://github.com/hslukastanisic/konzerthub-scraper#readme).
+
+Unsere Erfahrungen mit Scrapling sind positiv. Scrapling ist ein sehr moderner Framework und 95% der Venue-Sonderheiten lassen sich lösen. Der Scraper musste mit weiteren gescrapten Venues immer wieder mit weiterem Code ergänzt werden, aber das ist in Ordnung.
+
+Wir haben auch Crawl4AI angeschaut, ein AI-Web Scraping Framework. Aber nachdem wir sowohl Crawl for AI als auch Scrapling getestet haben, ist uns aufgefallen, dass wir keinen AI-Web Scraper brauchen, da Scrapling uns alles liefert, was wir brauchen. Es würde auch enorm viel Kosten auftauchen in Form von AI-Tokens, die wir uns nicht leisten können.
 
 ### Rechtliche Fragen
 
@@ -575,27 +593,13 @@ uftakt ist deshalb heute ein Studienprojekt und kein fertiges Angebot. Die Event
 | **Viele Branches und mehrere Versionen der Event-Tabelle.** | Die Wechsel zwischen `events`, `eventsnew` und `eventstwo` haben Zeit gekostet. Nächstes Mal würden wir Branches früher zusammenführen und bei einer Tabelle bleiben. |
 | **Experimentell und trotzdem bedienbar.** | Bekannte Gesten wie Ziehen und Antippen machen eine ungewohnte Oberfläche verständlich. |
 
-### Zusammenarbeit
-
-Während des ganzen Semestermoduls haben wir alles in Miro festgehalten.
-
-> **TODO (alle):** Wie haben wir uns sonst organisiert? Wie war die Dynamik in der Gruppe? Was lief gut, was würden wir anders machen?
-
-### Arbeit mit KI
-
-Wir nutzten KI im Design, beim Programmieren, für Prototypen und für Fragen zur Architektur. Besonders bei der Formsuche half das Tempo: Vom CD-Player entstanden 20 Stände in zwei Tagen.
-
-> **TODO (alle):** Ein Beispiel, bei dem KI nicht geholfen oder in die falsche Richtung geführt hat.
-
 ### Persönliche Learnings
-
-> **TODO (Jann, Luka):** Je drei bis fünf Sätze.
 
 **Sandro:** In diesem Projekt habe ich zum ersten Mal mit einem Framework programmiert und dabei gelernt, wie ein Nuxt-Projekt aufgebaut ist. Auch Supabase war neu für mich, inzwischen habe ich es auch in privaten Projekten eingesetzt. Das Frontend habe ich parallel mit Claude programmiert. So kam ich schnell voran, aber nicht jeden Teil des Codes habe ich so tief verstanden, wie ich es gerne hätte. Nächstes Mal würde ich früher ins Projekt starten, damit mehr Zeit bleibt, um tiefer ins Programmieren einzusteigen und den Code wirklich zu verstehen.
 
-**Jann:**
+**Jann:** In diesem Projekt habe ich viel über Softwarearchitektur und die ganzen technischen Bereiche hinter einer Webseite gelernt und konnte mein Wissen und meine Einschätzungsgabe somit verbessern. Zudem habe ich einen neuen Designprozess durchlaufen in Zusammenarbeit mit KI, in dem ich einen Figma-Prototypen designt habe, das dann von KI bauen lassen habe und danach zusammen mit KI kleine Änderungen vorgenommen habe.
 
-**Luka:**
+**Luka:** Ich habe vorallem die Infrastruktur rundum so ein Web-Projekt kennengelernt, vorallem Supabase als Backend und Cloudflare R2 als Object-Storage. Weitere technische Kleinigkeiten wie DNS bei Cloudflare und Resend als SMPT-Anbieter habe ich auch gelernt, dass es diese Produkte gibt. Am Ende hat mich mega fasziniert, wie alles miteinander arbeitet. Aus den Inputs von Nick und vom Jann's technischen Wissen vorallem bei Hosting konnte ich viel profitieren.
 
 ### Tools
 
@@ -603,7 +607,7 @@ Wir nutzten KI im Design, beim Programmieren, für Prototypen und für Fragen zu
 |---|---|
 | Ideen, Planung und Festhalten des Prozesses | Miro |
 | Design | Figma, Claude |
-| Entwicklung | GitHub, Claude <!-- TODO: Editor und weitere Tools ergänzen --> |
+| Entwicklung | GitHub, VS Code, Claude |
 
 ### Ausblick
 
@@ -619,7 +623,7 @@ Installation und Start stehen im [README](README.md).
 
 - **Frameworks und Bibliotheken:** [Nuxt](https://nuxt.com), [Vue](https://vuejs.org), [Tailwind CSS](https://tailwindcss.com), [Nuxt Image](https://image.nuxt.com), [Nuxt Supabase](https://supabase.nuxtjs.org), [Scrapling](https://github.com/D4Vinci/Scrapling)
 - **Dienste:** Supabase, Cloudflare, Resend, Infomaniak
-- **Bilder im Designprozess:** Moodboards und Prototypen enthalten Bilder Dritter. Die Rechte liegen bei den jeweiligen Urheberinnen und Urhebern. <!-- TODO: Bildquellen ergänzen oder Bilder ersetzen -->
+- **Bilder im Designprozess:** Moodboards und Prototypen enthalten Bilder Dritter. Die Rechte liegen bei den jeweiligen Urheberinnen und Urhebern.
 
 ### Einsatz von KI
 
