@@ -5,14 +5,14 @@
 ---
 
 
-| **Modul**      | Studio WEB 1 (STUW1)                                                                            |
-| -------------- | ----------------------------------------------------------------------------------------------- |
-| **Semester**   | 3. Semester, Herbstsemester 2026                                                                |
-| **Website**    | [uftakt.ch](https://uftakt.ch)                                                                  |
-| **Screencast** | [Screencast ansehen](docs/Videos/uftakt_screencast.mp4)                                         |
-| **Scraper**    | [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper) (eigenes Repository) |
+| **Modul**      | Studio WEB 1 (STUW1)                                                                                          |
+| -------------- | ------------------------------------------------------------------------------------------------------------- |
+| **Semester**   | 3. Semester, Herbstsemester 2026                                                                              |
+| **Website**    | [uftakt.ch](https://uftakt.ch)                                                                                |
+| **Screencast** | [Screencast ansehen](docs/Videos/uftakt_screencast.mp4)                                                       |
+| **Scraper**    | [stuw1_hs26_uftakt-scripts](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts) (eigenes Repository) |
 
-Dieses Repository enthält das Frontend. Scraper, Purge-Script und die Liste der Lokale liegen im separaten Repository [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper), siehe [Scraper](#scraper).
+Dieses Repository enthält das Frontend. Scraper, Purge-Script und die Liste der Lokale liegen im separaten Repository [stuw1_hs26_uftakt-scripts](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts), siehe [Scraper](#scraper).
 
 ### Kurzbeschrieb
 
@@ -342,7 +342,7 @@ flowchart LR
 
 Das Frontend spricht direkt mit Supabase, ein eigenes Backend gibt es nicht. Bilder lädt der Browser direkt von Cloudflare R2.
 
-**Hosting und Domain.** Die Domain ist bei Infomaniak registriert, Cloudflare verwaltet sie und leitet auf Janns Server. Dort läuft das Frontend, dazu Scraper und Purge-Script aus dem [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper) als Cron-Jobs (siehe [Hosting und Betrieb](#hosting-und-betrieb)).
+**Hosting und Domain.** Die Domain ist bei Infomaniak registriert, Cloudflare verwaltet sie und leitet auf Janns Server. Dort läuft das Frontend, dazu Scraper und Purge-Script aus dem [Scraper-Repository](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts) als Cron-Jobs (siehe [Hosting und Betrieb](#hosting-und-betrieb)).
 
 ### Technologien
 
@@ -352,7 +352,7 @@ Das Frontend spricht direkt mit Supabase, ein eigenes Backend gibt es nicht. Bil
 | Datenbank und Auth | Supabase | Events, Favoriten, Login |
 | Scraping | Scrapling (Python) | Liest die Programme der Clubs aus (adaptives Scraping) |
 | Bilder | Cloudflare R2 | Poster als WebP in mehreren Grössen |
-| Aufräumen | Python-Script ([Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper)) | Löscht vergangene Events aus Supabase und R2 |
+| Aufräumen | Python-Script ([Scraper-Repository](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts)) | Löscht vergangene Events aus Supabase und R2 |
 | E-Mail | Resend | Versand der Bestätigungsmails, erlaubt mehr E-Mails |
 | Domain | Infomaniak, Cloudflare | Registrierung und DNS |
 | Hosting | Janns VPS mit Caddy | Frontend und Cron-Jobs |
@@ -379,7 +379,7 @@ Mitte Oktober legten wir in einem Branch auch eine Struktur für PocketBase an. 
 
 **Bilder und E-Mails.** Für die vielen Bilder reichte das Gratis-Angebot von Supabase nicht, deshalb liegen sie in Cloudflare R2. Dort speichern wir sie als WebP in mehreren Grössen. Die Wand zeigt viele Bilder gleichzeitig und bleibt mit den kleinen Varianten flüssig, die schärfere lädt erst beim Öffnen. Die Bestätigungsmails verschickt Resend, weil damit mehr E-Mails möglich sind.
 
-**Alte Events.** Vergangene Events löscht das Purge-Script im [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper), denn auf der Wand nützen sie niemandem und sie belegen Speicherplatz. Anders ist es, wenn der Scraper ein kommendes Event nicht mehr findet: Dann setzt er nur `is_active` auf falsch. Es verschwindet von der Wand, bleibt aber unter «Favorites» sichtbar, damit gespeicherte Events nicht einfach weg sind.
+**Alte Events.** Vergangene Events löscht das Purge-Script im [Scraper-Repository](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts), denn auf der Wand nützen sie niemandem und sie belegen Speicherplatz. Anders ist es, wenn der Scraper ein kommendes Event nicht mehr findet: Dann setzt er nur `is_active` auf falsch. Es verschwindet von der Wand, bleibt aber unter «Favorites» sichtbar, damit gespeicherte Events nicht einfach weg sind.
 
 ### Hosting und Betrieb
 
@@ -391,7 +391,7 @@ Mitte Oktober legten wir in einem Branch auch eine Struktur für PocketBase an. 
 
 **E-Mails.** Die Mails von Supabase (Registrierung bestätigen, neue E-Mail-Adresse bestätigen, Passwort zurücksetzen) verschickt Resend.
 
-**Cron-Jobs.** Beide Scripts liegen im [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper) und laufen auf dem VPS.
+**Cron-Jobs.** Beide Scripts liegen im [Scraper-Repository](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts) und laufen auf dem VPS.
 
 | Script                 | Wann          | Aufgabe                                                                                                 |
 | ---------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
@@ -513,7 +513,7 @@ Die RLS-Policies für die jeweiligen Tabellen sind wie folgt eingerichtet:
 
 ### Scraper
 
-Der Scraper liegt im eigenen Repository **[konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper)**. Darin:
+Der Scraper liegt im eigenen Repository **[stuw1_hs26_uftakt-scripts](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts)**. Darin:
 
 | Datei | Inhalt |
 |---|---|
@@ -545,7 +545,7 @@ Der Scraper läuft jede Nacht um 04:00 auf dem VPS:
 | Eine Website wird umgebaut | Scrapling sucht das Element, das dem bisherigen am ähnlichsten ist, und das Log schlägt einen neuen Selektor vor. |
 | Ein Bild lässt sich nicht laden | Das Event erscheint ohne Bild, nie mit einem Link auf den Server des Lokals. |
 
-Die Details stehen im [README des Scrapers](https://github.com/hslukastanisic/konzerthub-scraper#readme).
+Die Details stehen im [README des Scrapers](https://github.com/hslukastanisic/stuw1_hs26_uftakt-scripts#readme).
 
 Unsere Erfahrungen mit Scrapling sind positiv. Scrapling ist ein sehr moderner Framework und 95% der Venue-Sonderheiten lassen sich lösen. Der Scraper musste mit weiteren gescrapten Venues immer wieder mit weiterem Code ergänzt werden, aber das ist in Ordnung.
 
