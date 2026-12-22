@@ -11,6 +11,9 @@
 | **Hochschule** | Hochschule Luzern, Digital Ideation               |
 | **Website**    | [uftakt.ch](https://uftakt.ch)                    |
 | **Screencast** | TODO: Link (kommentiert, max. 2 Minuten, Full HD) |
+| **Scraper**    | [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper) (eigenes Repository)    |
+
+Dieses Repository enthält das Frontend. Scraper, Purge-Script und die Liste der Lokale liegen im separaten Repository [konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper), siehe [Scraper](#scraper).
 
 ### Kurzbeschrieb
 
@@ -346,7 +349,7 @@ flowchart LR
 
 Das Frontend spricht direkt mit Supabase, ein eigenes Backend gibt es nicht. Bilder lädt der Browser direkt von Cloudflare R2.
 
-**Hosting und Domain.** Die Domain ist bei Infomaniak registriert, Cloudflare verwaltet sie und leitet auf Janns Server. Dort läuft das Frontend, dazu Scraper und Purge-Script als Cron-Jobs.
+**Hosting und Domain.** Die Domain ist bei Infomaniak registriert, Cloudflare verwaltet sie und leitet auf Janns Server. Dort läuft das Frontend, dazu Scraper und Purge-Script aus dem [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper) als Cron-Jobs (siehe [Hosting und Betrieb](#hosting-und-betrieb)).
 
 ### Technologien
 
@@ -356,10 +359,11 @@ Das Frontend spricht direkt mit Supabase, ein eigenes Backend gibt es nicht. Bil
 | Datenbank und Auth | Supabase | Events, Favoriten, Login |
 | Scraping | Scrapling (Python) | Liest die Programme der Clubs aus (adaptives Scraping) |
 | Bilder | Cloudflare R2 | Poster als WebP in mehreren Grössen |
-| Aufräumen | Python-Script | Löscht vergangene Events aus Supabase und R2 |
+| Aufräumen | Python-Script ([Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper)) | Löscht vergangene Events aus Supabase und R2 |
 | E-Mail | Resend | Versand der Bestätigungsmails, erlaubt mehr E-Mails |
 | Domain | Infomaniak, Cloudflare | Registrierung und DNS |
-| Hosting | Janns Server | Frontend und Cron-Jobs |
+| Hosting | Janns VPS mit Caddy | Frontend und Cron-Jobs |
+| Meldungen | Discord-Webhook | Bericht nach jedem Lauf von Scraper und Purge |
 
 ### Warum diese Technologien?
 
@@ -382,7 +386,31 @@ Mitte Oktober legten wir in einem Branch auch eine Struktur für PocketBase an. 
 
 **Bilder und E-Mails.** Für die vielen Bilder reichte das Gratis-Angebot von Supabase nicht, deshalb liegen sie in Cloudflare R2. Dort speichern wir sie als WebP in mehreren Grössen. Die Wand zeigt viele Bilder gleichzeitig und bleibt mit den kleinen Varianten flüssig, die schärfere lädt erst beim Öffnen. Die Bestätigungsmails verschickt Resend, weil damit mehr E-Mails möglich sind.
 
-**Alte Events.** Vergangene Events löschen wir, denn auf der Wand nützen sie niemandem und sie belegen Speicherplatz. Anders ist es, wenn der Scraper ein kommendes Event nicht mehr findet: Dann setzt er nur `is_active` auf falsch. Es verschwindet von der Wand, bleibt aber unter «Favorites» sichtbar, damit gespeicherte Events nicht einfach weg sind.
+**Alte Events.** Vergangene Events löscht das Purge-Script im [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper), denn auf der Wand nützen sie niemandem und sie belegen Speicherplatz. Anders ist es, wenn der Scraper ein kommendes Event nicht mehr findet: Dann setzt er nur `is_active` auf falsch. Es verschwindet von der Wand, bleibt aber unter «Favorites» sichtbar, damit gespeicherte Events nicht einfach weg sind.
+
+### Hosting und Betrieb
+
+**Hosting.** uftakt läuft auf Janns eigenem VPS. Caddy liefert dort die statischen Dateien aus und kümmert sich um HTTPS.
+
+**Domain.** Registriert ist sie bei Infomaniak, das DNS verwaltet Cloudflare.
+
+**Deployment.** Lokal `npm run generate` ausführen, dann den Inhalt von `.output/public` per SFTP-Programm in den Ordner auf dem VPS laden, den Caddy ausliefert.
+
+**E-Mails.** Die Mails von Supabase (Registrierung bestätigen, neue E-Mail-Adresse bestätigen, Passwort zurücksetzen) verschickt Resend.
+
+**Cron-Jobs.** Beide Scripts liegen im [Scraper-Repository](https://github.com/hslukastanisic/konzerthub-scraper) und laufen auf dem VPS.
+
+| Script                 | Wann          | Aufgabe                                                                                                 |
+| ---------------------- | ------------- | ------------------------------------------------------------------------------------------------------- |
+| `venue_scraper.py`     | täglich 04:00 | Liest die Programme der Lokale aus und schreibt neue und geänderte Events in Supabase, die Bilder in R2 |
+| `purge_past_events.py` | täglich 05:00 | Löscht vergangene Events aus Supabase und ihre Bilder aus R2                                            |
+
+**Discord.** Nach jedem Lauf schickt jedes der beiden Scripts eine kurze Nachricht in unseren Discord-Kanal. Grün heisst alles in Ordnung, Orange oder Rot zeigt ein Problem an. Bei einem Problem erwähnt die Nachricht zusätzlich `@everyone`, damit es niemand übersieht.
+
+| Script | Inhalt der Nachricht |
+|---|---|
+| Scraper | Anzahl Events und Lokale, Dauer und Startzeit. Pro Lokal die gefundenen Events oder der Fehler. In Supabase: gespeichert, neu, deaktiviert. Dazu die Liste der neuen Konzerte und alle Warnungen und Fehler. |
+| Purge | Wie viele Events gelöscht und wie viele Bilder aus R2 entfernt wurden, bis zu welchem Datum, dazu die Liste der gelöschten Konzerte. Bei einem Problem der Grund und die Warnungen. |
 
 ### Datenmodell
 
@@ -396,39 +424,52 @@ In diesem Projekt haben wir vier relevante Tabellen eingerichtet:
 
 **auth.users**: Hier werden die Credentials von den Nutzern gespeichert. Diese Tabelle wird von Supabase zur Verfügung gestellt und läuft über Supabase Auth.
 
-
+Das ERD-Diagramm:
 ```mermaid
 erDiagram
-    USERS ||--o{ USER_FAVORITED_EVENTS : speichert
-    MUSIC_EVENTS ||--o{ USER_FAVORITED_EVENTS : "wird gespeichert"
-    VENUES ||--o{ MUSIC_EVENTS : "veranstaltet"
-    MUSIC_EVENTS {
-        id id
-        text title
+    auth_users ||--o{ user_favorited_events : "speichert"
+    music_events ||--o{ user_favorited_events : "wird gespeichert"
+    auth_users["auth.users"] {
+        uuid id PK
+    }
+    user_favorited_events {
+        int8 id PK "Identity"
+        uuid user_id FK "auth.users.id"
+        int8 event_id FK "music_events.id"
+    }
+    music_events {
+        int8 id PK "Identity"
+        text venue_name "not null, wie venues.venue_name"
+        text title "not null"
+        text description
+        text image_url
+        text event_link
         date date
         time time
-        text venue_name
-        text genre "mehrere, mit Komma getrennt"
-        text description
         text status "z. B. cancelled, postponed"
-        boolean is_active "nur aktive werden geladen"
-        text event_link
-        text image_url
-        json image_variants "Breite und URL"
-        int image_width
-        int image_height
+        jsonb genre "Liste der Genres"
+        timestamptz scraped_at "not null"
+        text fingerprint "not null, Venue + Titel + Datum"
+        timestamptz first_seen_at "not null"
+        timestamptz last_seen_at "not null, letzter Scraper-Lauf"
+        bool is_active "not null, nur aktive auf der Wand"
+        jsonb image_variants "Breite und URL"
+        int4 image_width
+        int4 image_height
+        text image_source "Bild-URL der Venue"
+        text image_etag
+        timestamptz image_checked_at
+        timestamptz detail_checked_at
     }
-    VENUES {
-        text venue_name
-        text name
+    venues {
+        text venue_name PK
+        text name "not null, Anzeigename"
         text city
         text logo_url
     }
-    USER_FAVORITED_EVENTS {
-        id user_id
-        id event_id
-    }
 ```
+
+Das "Schema Visualizer" von Supabase:
 
 <a href="docs/bilder/supabase_schema.png"><img src="docs/bilder/supabase_schema.png" width="700" alt="Datenbankschema von Supabase"></a>
 
@@ -479,7 +520,18 @@ Die RLS-Policies für die jeweiligen Tabellen sind wie folgt eingerichtet:
 
 ### Scraper
 
-> **TODO (Jann, Luka):** Der Scraper liegt nicht in diesem Repository. Bitte ergänzen: Ablauf, abgedeckte Lokale, wie oft er läuft, Umgang mit Fehlern, Erfahrungen mit Scrapling, Crawl4AI und eigenen Scrapern sowie Link zum Code.
+Der Scraper liegt im eigenen Repository **[konzerthub-scraper](https://github.com/hslukastanisic/konzerthub-scraper)**. Darin:
+
+| Datei | Inhalt |
+|---|---|
+| `venue_scraper.py` | Der Scraper: liest die Programme der Lokale aus, schreibt die Events in Supabase und die Bilder in R2, schickt die Meldung an Discord |
+| `venues.toml` | Die Lokale (zurzeit 29): Adresse des Programms und Selektoren, wo Titel, Datum, Bild und Text stehen |
+| `purge_past_events.py` | Das Purge-Script: löscht vergangene Events aus Supabase und ihre Bilder aus R2 |
+| `venue_events_deleter.py` | Löscht alle Events eines Lokals samt Bildern, zum Debuggen |
+| `README.md` | Anleitung zu Installation, Aufruf und allen Optionen von `venues.toml` (Englisch) |
+| `env.example` | Vorlage für die Zugangsdaten (Supabase, R2, Discord) |
+
+> **TODO (Jann, Luka):** Bitte ergänzen: Ablauf, Umgang mit Fehlern, Erfahrungen mit Scrapling, Crawl4AI und eigenen Scrapern.
 
 ### Rechtliche Fragen
 
@@ -568,3 +620,12 @@ Installation und Start stehen im [README](README.md).
 - **Frameworks und Bibliotheken:** [Nuxt](https://nuxt.com), [Vue](https://vuejs.org), [Tailwind CSS](https://tailwindcss.com), [Nuxt Image](https://image.nuxt.com), [Nuxt Supabase](https://supabase.nuxtjs.org), [Scrapling](https://github.com/D4Vinci/Scrapling)
 - **Dienste:** Supabase, Cloudflare, Resend, Infomaniak
 - **Bilder im Designprozess:** Moodboards und Prototypen enthalten Bilder Dritter. Die Rechte liegen bei den jeweiligen Urheberinnen und Urhebern. <!-- TODO: Bildquellen ergänzen oder Bilder ersetzen -->
+
+### Einsatz von KI
+
+Für dieses Projekt haben wir KI eingesetzt:
+
+- **Frontend:** Einen grossen Teil des Nuxt-Codes haben wir mit KI geschrieben.
+- **Scraper:** Der Scraper ist mit Hilfe von KI entstanden.
+- **Design:** Bei den Design-Prototypen haben wir KI gebraucht.
+- **Technische Fragen:** Bei gewissen technischen Fragen haben wir KI zurate gezogen.
