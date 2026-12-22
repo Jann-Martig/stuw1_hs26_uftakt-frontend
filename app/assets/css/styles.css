@@ -692,6 +692,7 @@ html[data-ui="graphit"] .card[data-tone="2"] { --card-bg: #eeece7; --card-ink: #
 /* phones: the sheet is two columns wide — fixed sizes (in canvas units) */
 @media (max-width: 760px) {
   .back { --pad: 21px; --hdr: 40px; --txt: 17px; --pill-txt: 20px; --btn: 54px; }   /* canvas units — shown at ~0.76; pills and the two buttons bigger, text as it is */
+  .back-desc { font-size: 21px; }   /* the text bigger (≈16px on screen): fewer lines fit, the rest is behind "Read more" */
   .back-title { font-size: 32px; }
   .back-title--long { font-size: 25px; }
 }
