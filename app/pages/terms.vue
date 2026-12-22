@@ -6,7 +6,7 @@ useHead({ title: 'Terms of use — uftakt' })
 
 <template>
   <LegalCard title="Terms of use" updated="18 December 2026">
-    <p>uftakt is a free, non-commercial overview of concerts in Switzerland, run by Jann Martig and Luka Stanisic. By using uftakt you accept these terms.</p>
+    <p>uftakt is a free, non-commercial overview of concerts in Switzerland, run by Jann Martig, Luka Stanisic and Sandro Fankhauser. By using uftakt you accept these terms.</p>
 
     <h2>Concert information</h2>
     <p>The concerts are collected automatically from the public websites of the venues. We do our best to keep them correct, but dates, times, prices, line-ups and statuses (for example sold out or cancelled) can be incomplete, outdated or wrong. The information on the venue's own website is binding — please check it before you go.</p>
